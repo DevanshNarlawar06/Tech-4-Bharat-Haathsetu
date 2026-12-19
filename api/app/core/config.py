@@ -101,6 +101,12 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_KEY: str = ""
     SUPABASE_BUCKET: str = "product-assets"
 
+    # Lyzr runs the agents that research market prices (services/market_agents).
+    # No key: no AI suggestion, and the price from her costs still works. The
+    # daily cap is for all makers together, because every run spends credits.
+    LYZR_API_KEY: str = ""
+    LYZR_DAILY_RUNS: int = 25
+
     PRICE_MODEL_DIR: str = "data/models"
     FAIR_WAGE_PER_HOUR: int = 60
 

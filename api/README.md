@@ -84,6 +84,14 @@ wins. The market may push a price up. Nothing in this system can push it below
 the maker's wage. `validate_price` enforces the same rule server side before a
 listing is published, so the guarantee does not live only in the app.
 
+**The AI suggestion** (`services/market_agents/`) is separate from the band.
+Lyzr agents research what similar pieces sell for, and `advice.py` picks the
+price inside that range with the best (price minus floor) times the estimated
+chance of selling. The agents return evidence only. It is shown as a suggestion
+and never written to `products.price`. Set `LYZR_API_KEY`, then run
+`python scripts/lyzr_setup.py` once to create the agents, and again after
+editing `definitions.py`.
+
 Three things that will bite you if you touch this code:
 
 - `alpha` must be passed explicitly. It defaults to 0.9, so omitting it

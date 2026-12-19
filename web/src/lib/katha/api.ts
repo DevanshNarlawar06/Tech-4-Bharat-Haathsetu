@@ -202,6 +202,41 @@ export type Profile = {
   avatar_url?: string | null;
 };
 
+/** A listing the agents found. `check`: did its page open, and was the price on it. */
+export type MarketPiece = {
+  title: string;
+  price: number;
+  url: string;
+  shop: string;
+  kind: "retail" | "bulk";
+  min_quantity?: number | null;
+  check: "price_seen" | "opened" | "unchecked";
+};
+type MarketNote = { note: string; note_hi?: string; url: string };
+export type PriceAdvice = {
+  /** False until the agents are set up on the server. */
+  available: boolean;
+  job?: Job | null;
+  advice?: {
+    outcome: "suggested" | "below_floor" | "thin";
+    price?: number | null;
+    low?: number | null;
+    high?: number | null;
+    confidence: "low" | "medium" | "high";
+    reasons: { hi: string; en: string }[];
+  } | null;
+  findings?: {
+    pieces: MarketPiece[];
+    rejected: { title: string; price?: number | null; reason: string; reason_hi?: string }[];
+    demand: MarketNote[];
+    materials: MarketNote[];
+    sample: boolean;
+  } | null;
+  compared_with?: string | null;
+  checked_at?: string | null;
+  fresh: boolean;
+};
+
 export type Enquiry = {
   id: string;
   status: string;
@@ -335,6 +370,8 @@ export const api = {
   kit: (id: string) => request<Kit>(`/kits/${id}`),
   updateKit: (id: string, body: Record<string, unknown>) =>
     request<Kit>(`/kits/${id}`, { method: "PATCH", body: json(body) }),
+  priceAdvice: (id: string) => request<PriceAdvice>(`/kits/${id}/price-advice`),
+  askPriceAdvice: (id: string) => request<PriceAdvice>(`/kits/${id}/price-advice`, { method: "POST" }),
   reviseKit: (id: string, instruction: string) => {
     const fd = new FormData();
     fd.append("instruction", instruction);

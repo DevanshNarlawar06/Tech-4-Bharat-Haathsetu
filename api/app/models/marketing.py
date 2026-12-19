@@ -50,6 +50,19 @@ class Job(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utcnow, nullable=False)
 
 
+class MarketResearch(SQLModel, table=True):
+    """What the agents found for one kind of piece. Holds nothing about a maker,
+    so everyone who makes that kind of piece shares it for a week."""
+
+    __tablename__ = "market_research"
+
+    id: uuid.UUID = Field(default_factory=new_id, primary_key=True)
+    key: str = Field(max_length=40, index=True)
+    query: dict = Field(default_factory=dict, sa_type=JSON)
+    findings: dict = Field(default_factory=dict, sa_type=JSON)
+    created_at: datetime = Field(default_factory=utcnow, nullable=False)
+
+
 # --- Accountability --------------------------------------------------------
 
 

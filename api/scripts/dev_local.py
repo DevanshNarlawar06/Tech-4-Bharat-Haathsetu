@@ -56,7 +56,7 @@ def main() -> None:
 
     for key, value in dotenv_values(ROOT / ".env").items():
         if value and key.startswith(
-            ("DATABASE_URL", "PASSPORT_", "SUPABASE_", "BHASHINI_", "GEMINI_", "SARVAM_", "GROQ_")
+            ("DATABASE_URL", "PASSPORT_", "SUPABASE_", "BHASHINI_", "GEMINI_", "SARVAM_", "GROQ_", "LYZR_")
         ):
             os.environ.setdefault(key, value)
 

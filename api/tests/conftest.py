@@ -1,4 +1,4 @@
-"""Tests never spend Sarvam credits, whatever key is in the local .env."""
+"""Tests never spend Sarvam or Lyzr credits, whatever keys are in the local .env."""
 
 import pytest
 
@@ -6,5 +6,6 @@ from app.core.config import settings
 
 
 @pytest.fixture(autouse=True)
-def no_sarvam_key(monkeypatch):
+def no_paid_keys(monkeypatch):
     monkeypatch.setattr(settings, "SARVAM_API_KEY", "")
+    monkeypatch.setattr(settings, "LYZR_API_KEY", "")

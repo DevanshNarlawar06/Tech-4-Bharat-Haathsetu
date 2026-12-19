@@ -2,10 +2,12 @@
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.models.marketing import Channel, PostState
+from app.services.market_agents.advice import Advice, Findings
 
 
 class JobOut(BaseModel):
@@ -133,6 +135,21 @@ class KitUpdate(BaseModel):
     price: int | None = Field(default=None, ge=1)
     hours_of_work: float | None = Field(default=None, ge=0, le=2000)
     material_cost: int | None = Field(default=None, ge=0)
+    # Why she chose this price, when she says. Kept in the audit log, where it
+    # can one day train a price model on real decisions.
+    price_reason: Literal["ai", "better_work", "sell_fast", "usual", "buyer_asked"] | None = None
+
+
+class PriceAdviceOut(BaseModel):
+    """The AI suggestion and everything behind it. Never her price."""
+
+    available: bool
+    job: JobOut | None = None
+    advice: Advice | None = None
+    findings: Findings | None = None
+    compared_with: str | None = None
+    checked_at: datetime | None = None
+    fresh: bool = False
 
 
 class PostCreate(BaseModel):

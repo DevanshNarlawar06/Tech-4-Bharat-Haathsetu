@@ -62,6 +62,7 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 | Listen works in every language (server speech when the phone has no voice), Render keep-awake, Android 3.2 | Devansh | `fix/listen-all-languages` | done, merged |
 | Sarvam hears every voice note (22 languages) and reads 11 aloud; Groq and Gemini back it up | Devansh | `fix/listen-all-languages` | done, merged |
 | Questions read themselves and the mic opens on its own (onboarding, new piece) | Devansh | `feat/auto-listen` | in review |
+| AI price suggestion: Lyzr agents research the market, our code sets the price; **migration** `d5e0_market_research` | Devansh | `feat/pricing-agents` | in review |
 | Supervisor agent (plan-to-win item 1) | _open_ | | |
 | Field pilot (plan-to-win item 4) | _open_ | | |
 
@@ -69,6 +70,7 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 
 Newest first. One line each: date, who, what changed, and whether old clients break.
 
+- 2026-12-19 · Devansh · New: `GET /kits/{id}/price-advice` returns `{available, job, advice, findings, compared_with, checked_at, fresh}`; `POST` to the same path starts a market check (job kind `price_research`, steps `scouts`, `links`, `weigh`) or returns the one from this week, and gives 503 when Lyzr is not set up or the daily limit is reached. Neither changes her price. Changed (additive): `PATCH /kits/{id}` takes an optional `price_reason` (`ai`, `better_work`, `sell_fast`, `usual`, `buyer_asked`), kept in the audit log with the AI's price. New settings `LYZR_API_KEY` and `LYZR_DAILY_RUNS`. Migration `d5e0_market_research` adds one table. Old clients are unaffected.
 - 2026-12-19 · Sarthak · No API change. The Render keep-awake now runs only from 7 am to midnight IST, and a scheduled GitHub job (`wake-api.yml`) wakes the API in the morning.
 - 2026-12-19 · Sarthak · New: `POST /profile/photo` (form: `photo`), artisan only, saves the photo and returns `ProfileOut` with a generated avatar; needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (free Workers AI). Changed (additive): `ProfileOut`, `HomeOut` and `PublicMaker` gain `avatar_url`. No migration (uses the existing `artisan_profiles.profile_image_path`). Old clients are unaffected.
 - 2026-12-19 · Devansh · No request or response shape changed. With `SARVAM_API_KEY` set, Sarvam hears every voice note first, then Groq, then Gemini, and `POST /i18n/speak` uses Sarvam for en, hi, mr, te, ta, bn, gu, kn, ml, pa and or. `GET /health` `voice` now lists who hears, in order.
@@ -100,6 +102,15 @@ Newest first. One line each: date, who, what changed, and whether old clients br
 ## Handoff notes
 
 Newest first.
+
+### 2026-12-19 (late) · Devansh · AI price suggestion, on `feat/pricing-agents`
+
+- **Done:** on the price sheet she can ask the AI to check the market. A Lyzr manager agent asks three scouts (retail, bulk, demand) and a sceptic. The API then opens every link, drops dead pages and odd prices, and works out one price with plain arithmetic (`api/app/services/market_agents/advice.py`). She sees the price, the reasons, the listings used and the ones left out, and taps Use or sets her own.
+- **Rules:** agents never set a price, the wage floor still wins, and nothing changes until she taps. Agents are told the type, technique, material and category of the piece, never who made it.
+- **Credits:** one check serves every piece of the same kind for 7 days; 25 checks a day for everyone and 6 per person.
+- **To do by hand:** put `LYZR_API_KEY` in `api/.env`, run `python scripts/lyzr_setup.py --try`, commit the `agent_ids.json` it writes, then add the key to Render. Until then the live app hides the card.
+- **Checked:** tests, and the web at phone size with sample data in English and Hindi. **Not tried:** real Lyzr agents (no key yet), so prompts and model names may need a change after the first run.
+- **Estimate, not fact:** the chance of selling is read off the spread of listed prices, because we have no sales data yet. Do not call the result "maximum profit".
 
 ### 2026-12-19 (night) · Devansh · Questions ask themselves, on `feat/auto-listen`
 

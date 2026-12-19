@@ -10,6 +10,7 @@ from app.api.v1.routes import (
     listings,
     ministry,
     passports,
+    price_advice,
     pricing,
     products,
     public,
@@ -37,6 +38,7 @@ api_router.include_router(ministry.router)
 
 # Haath-Katha
 api_router.include_router(kits.router)
+api_router.include_router(price_advice.router)
 api_router.include_router(voice.router)
 api_router.include_router(reels.router)
 api_router.include_router(studio.router)
