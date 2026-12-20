@@ -15,6 +15,10 @@ export type Recorder = {
   quiet: () => boolean; // nobody has spoken yet
 };
 
+/** What she is told when a recording cannot be read: the browser's own words
+ *  ("Decoding failed") mean nothing to her. */
+const NOT_CAUGHT = "I couldn't catch that. Tap the microphone and say it again.";
+
 /** Louder than a quiet room (about 0.03), softer than a soft voice. */
 const SPOKEN = 0.07;
 
@@ -32,7 +36,9 @@ export async function startRecording(): Promise<Recorder> {
   const chunks: BlobPart[] = [];
   const recorder = new MediaRecorder(stream);
   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  recorder.start(250);
+  // One piece, not slices: Safari can write sliced recordings that it then
+  // cannot decode.
+  recorder.start();
 
   const level = () => {
     analyser.getByteTimeDomainData(buf);
@@ -66,9 +72,11 @@ export async function startRecording(): Promise<Recorder> {
           shutdown();
           try {
             const raw = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+            if (!raw.size) throw new Error("empty recording");
             resolve(await toWav(raw));
           } catch (e) {
-            reject(e);
+            console.warn("recording unreadable", recorder.mimeType, e);
+            reject(new Error(NOT_CAUGHT));
           }
         };
         recorder.stop();

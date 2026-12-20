@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Hand, ScanLine, ShieldCheck, Store } from "lucide-react";
 
-import { CountUp, ErrorNote, Mark, PassportCover, Seal, Skeleton, T, vars } from "@/components/katha/ui";
-import { api, type PublicPassport, rupees } from "@/lib/katha/api";
+import { ErrorNote, Mark, PassportCover, Seal, Skeleton, T, vars } from "@/components/katha/ui";
+import { api, type PublicPassport } from "@/lib/katha/api";
 import { BRAND } from "@/lib/brand";
 import { type LocalCheck, verifyFragment } from "@/lib/katha/passport";
 
 /* What a buyer sees after scanning the QR on a tag. In this order:
-   is it real, who made it, where the money goes. The cryptography is there
+   is it real, who made it, and how. The cryptography is there
    for anyone who asks, folded away at the end. */
 export default function PassportView({ productId }: { productId: string }) {
   const [data, setData] = useState<PublicPassport | null>(null);
@@ -76,7 +76,6 @@ export default function PassportView({ productId }: { productId: string }) {
   const title = p?.title_en || p?.title_hi || (offline?.title as string) || "Handmade piece";
   const craft = data?.craft || (offline?.mat as string | undefined) || p?.material;
   const issued = data?.issued_at ?? (offline?.iat as string | undefined);
-  const money = data?.money;
 
   return (
     <Frame glow>
@@ -120,41 +119,6 @@ export default function PassportView({ productId }: { productId: string }) {
           )}
         </PassportCover>
       </section>
-
-      {/* Where the money goes */}
-      {money && money.price > 0 && (
-        <section className="kh-rise kh-card mt-6 p-6" style={vars({ "--i": 12 })}>
-          <p className="eyebrow">Where your money goes</p>
-          <h2 className="mt-1 text-[1.6rem]">
-            Of {rupees(money.price)}, <span className="text-[var(--sage)]">{rupees(money.wage)}</span> pays {first}’s hours.
-          </h2>
-          <div className="mt-5 flex h-4 gap-1 overflow-hidden rounded-full">
-            {[
-              { v: money.wage, c: "var(--sage)" },
-              { v: money.material, c: "var(--haldi)" },
-              { v: money.other, c: "var(--clay-bright)" },
-            ].map((s, i) => (
-              <span key={i} className="kh-grow block h-full rounded-full" style={vars({ "--w": `${(s.v / money.price) * 100}%`, "--i": i, background: s.c })} />
-            ))}
-          </div>
-          <dl className="mt-5 space-y-3">
-            {[
-              { c: "var(--sage)", k: `${first}’s wage · ${money.hours} h × ₹${money.wage_per_hour}`, v: money.wage },
-              { c: "var(--haldi)", k: "Materials", v: money.material },
-              { c: "var(--clay-bright)", k: "Tools, wear, travel and margin", v: money.other },
-            ].map((r) => (
-              <div key={r.k} className="flex items-center gap-3">
-                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: r.c }} />
-                <dt className="flex-1">{r.k}</dt>
-                <dd className="num text-lg">
-                  <CountUp value={r.v} prefix="₹" />
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4 text-sm text-[var(--muted)]">Worked out from the hours and costs, not a guess. Sales go to the maker.</p>
-        </section>
-      )}
 
       {/* Journey */}
       <section className="kh-rise mt-8" style={vars({ "--i": 13 })}>
@@ -227,7 +191,7 @@ function Frame({ children, glow = false }: { children: React.ReactNode; glow?: b
       )}
       <div className="relative mx-auto max-w-[560px] px-5 pb-16 pt-5">
         <header className="flex items-center justify-between">
-          <Link href="/landing" className="flex items-center gap-2" aria-label={`${BRAND.name} home`}>
+          <Link href="/" className="flex items-center gap-2" aria-label={`${BRAND.name} home`}>
             <Mark size={28} />
             <span className="display text-lg">{BRAND.name.toLowerCase()}</span>
           </Link>

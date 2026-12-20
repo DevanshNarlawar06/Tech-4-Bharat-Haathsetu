@@ -46,7 +46,7 @@ function Maker({ slug, item, channel }: { slug: string; item?: string; channel?:
           <h1 className="mt-5 text-[1.9rem]">This page is not here</h1>
           <p className="mb-4 mt-1 text-[var(--muted)]">The link may be wrong, or the maker has moved their page.</p>
           <ErrorNote message={error} />
-          <Link href="/landing" className="kh-btn kh-btn-ghost mt-5">
+          <Link href="/" className="kh-btn kh-btn-ghost mt-5">
             {BRAND.name} home
           </Link>
         </div>
@@ -80,7 +80,7 @@ function Maker({ slug, item, channel }: { slug: string; item?: string; channel?:
 
       <div className="relative mx-auto max-w-5xl px-5">
         <header className="flex items-center justify-between py-5">
-          <Link href="/landing" className="flex items-center gap-2" aria-label={`${BRAND.name} home`}>
+          <Link href="/" className="flex items-center gap-2" aria-label={`${BRAND.name} home`}>
             <Mark size={28} />
             <span className="display text-lg">{BRAND.name.toLowerCase()}</span>
           </Link>
@@ -270,14 +270,6 @@ function ProductView({ product, maker, onClose, onAsk }: { product: PublicProduc
               </div>
             ) : null}
           </dl>
-          {product.wage_share ? (
-            <div className="rounded-[20px] bg-[var(--sage-soft)] p-4">
-              <p className="text-sm font-semibold text-[var(--sage)]">{product.wage_share}% of the price pays {maker.name.split(" ")[0]}’s hours</p>
-              <div className="mt-2 h-3 overflow-hidden rounded-full bg-white">
-                <span className="kh-grow block h-full rounded-full bg-[var(--sage)]" style={vars({ "--w": `${product.wage_share}%` })} />
-              </div>
-            </div>
-          ) : null}
           <div className="flex flex-col gap-2 sm:flex-row">
             <button className="kh-btn kh-btn-primary flex-1" onClick={onAsk}>
               <MessageCircle size={18} /> Ask about this

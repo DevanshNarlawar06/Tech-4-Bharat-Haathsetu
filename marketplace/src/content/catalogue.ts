@@ -107,13 +107,15 @@ const ROWS: Row[] = [
 ];
 
 export const WAGE_PER_HOUR = 60;
+/* What each demo piece cost in materials. Only the floor test reads it: buyers
+   are not shown how a price is made up, so it stays out of the pieces. */
+export const DEMO_MATERIAL_COST = new Map(ROWS.map((r) => [r[0], r[8]]));
 const makers = new Map(DEMO_MAKERS.map((x) => [x.slug, x]));
 
 export const DEMO_PIECES: Piece[] = ROWS.map(([id, photos, maker, title, craft, category, price, hours, materialCost, material, size, stock, blurb]) => {
   const ids = photos.split(",");
   return {
-    id, title, craft, category, price, hours, materialCost, material, size, stock, blurb,
-    wage: hours * WAGE_PER_HOUR,
+    id, title, craft, category, price, hours, material, size, stock, blurb,
     madeToOrder: false,
     images: ids.map((p) => `/crafts/full/${p}.webp`),
     thumb: `/crafts/card/${ids[0]}.webp`,

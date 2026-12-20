@@ -34,8 +34,6 @@ export type Piece = {
   size?: string;
   price: number;
   hours?: number | null;
-  wage?: number | null;
-  materialCost?: number | null;
   stock: number;
   /** The maker never gave a count, so `stock` is only the most one order may ask for. */
   stockUnknown?: boolean;

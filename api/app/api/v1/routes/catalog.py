@@ -13,7 +13,6 @@ from app.core.errors import NotFoundError
 from app.models.artisan import ArtisanProfile, User
 from app.models.passport import CraftPassport
 from app.models.product import Product, ProductImage, ProductStatus
-from app.services.pricing.floor import compute_floor
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -37,14 +36,6 @@ def _product_json(
     if primary_image is None and images:
         primary_image = images[0].original_url
 
-    wage_share = None
-    if product.hours_of_work is not None:
-        wage_share = compute_floor(
-            product.material_cost or 0,
-            product.hours_of_work,
-            profile.wage_per_hour if profile else None,
-        ).labour_cost
-
     return {
         "id": str(product.id),
         "title_en": product.title_en,
@@ -57,10 +48,6 @@ def _product_json(
         "state_code": product.state_code,
         "sku": product.sku,
         "price": product.price,
-        "price_floor": product.price_floor,
-        "price_p10": product.price_p10,
-        "price_p50": product.price_p50,
-        "price_p90": product.price_p90,
         "stock_quantity": product.stock_quantity,
         "unit": product.unit,
         "minimum_order_quantity": product.minimum_order_quantity,
@@ -81,8 +68,6 @@ def _product_json(
             "is_verified": bool(profile and profile.is_verified),
         },
         "hours_of_work": product.hours_of_work,
-        "material_cost": product.material_cost,
-        "wage_share": wage_share,
         "has_passport": has_passport,
         "primary_image_url": primary_image,
         "images": [

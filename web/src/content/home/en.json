@@ -6,17 +6,16 @@
     "passport": "Craft Passport",
     "console": "For programmes"
   },
-  "cta": "Open the app",
+  "cta": "I am an artisan",
   "hero": {
-    "eyebrow": "For India’s makers",
+    "eyebrow": "Made for artisans, first",
     "title": [
       "Made by hand.",
       "Sold by the maker."
     ],
     "body": "Speak about your work in your own language. HaatSetu makes the listing, works out a fair price and signs a Craft Passport any buyer can check.",
-    "primary": "Start with your voice",
-    "secondary": "See a passport",
-    "watch": "Watch the film",
+    "primary": "I am an artisan",
+    "secondary": "Browse the bazaar",
     "phone": {
       "listening": "Listening…",
       "said": "This stole took me eighteen hours. Sujani stitch, the way my mother taught me."
@@ -68,7 +67,7 @@
     "points": [
       "Who made it, and where",
       "How many hours of handwork",
-      "How much of the price pays the maker"
+      "Signed, so a copy cannot pass for it"
     ],
     "sample": "Example passport",
     "open": "Open a live passport"
@@ -93,8 +92,8 @@
   },
   "closing": {
     "title": "Bring your craft. We will bring the market.",
-    "tagline": "The voice-first marketplace for India’s makers",
-    "primary": "Open the app",
+    "tagline": "Made for artisans, first",
+    "primary": "I am an artisan",
     "apk": "Android app"
   },
   "footer": {

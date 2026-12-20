@@ -39,8 +39,6 @@ export type CatalogItem = {
   stock_quantity: number | null;
   is_made_to_order: boolean | null;
   hours_of_work?: number | null;
-  material_cost?: number | null;
-  wage_share?: number | null;
   has_passport?: boolean;
   artisan: {
     id: string;
@@ -76,8 +74,6 @@ export function toPiece(p: CatalogItem): Piece | null {
     material: p.material || "",
     price: p.price,
     hours: p.hours_of_work ?? null,
-    wage: p.wage_share ?? null,
-    materialCost: p.material_cost ?? null,
     // The studio does not ask for a count yet, so 0 means "not told". A piece
     // that is gone is archived, and then the catalogue no longer lists it.
     stock: p.stock_quantity || 5,

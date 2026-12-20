@@ -181,8 +181,6 @@ function Detail({ piece }: { piece: Piece }) {
             ))}
           </dl>
 
-          <Money piece={piece} />
-
           {piece.hasPassport && (
             <a href={`${STUDIO_URL}/p/${piece.id}`} className="kh-passport mt-6 flex items-center justify-between gap-4 p-7">
               <span className="relative">
@@ -220,37 +218,6 @@ function Detail({ piece }: { piece: Piece }) {
       <More title={`More from ${m.name}`} list={sameMaker} />
       <More title="You may also like" list={alike} />
     </div>
-  );
-}
-
-/* Where the price goes. Shown only when the maker told us all of it. */
-function Money({ piece }: { piece: Piece }) {
-  if (!piece.wage || piece.materialCost == null) return null;
-  const rest = piece.price - piece.wage - piece.materialCost;
-  if (rest < 0) return null;
-  const parts = [
-    { label: `Pay for ${piece.hours} hours of work`, v: piece.wage, c: "var(--clay)" },
-    { label: "Material", v: piece.materialCost, c: "var(--haldi)" },
-    { label: "Tools, wear, travel and margin", v: rest, c: "var(--sage)" },
-  ];
-  return (
-    <section className="mt-6 rounded-[24px] bg-white p-6">
-      <h2 className="text-[1.5rem]">Where your {rupees(piece.price)} goes</h2>
-      <div className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
-        {parts.map((p) => (
-          <span key={p.label} style={{ width: `${(p.v / piece.price) * 100}%`, background: p.c }} />
-        ))}
-      </div>
-      <ul className="mt-4 space-y-2">
-        {parts.map((p) => (
-          <li key={p.label} className="flex items-center gap-2.5">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.c }} />
-            <span className="flex-1">{p.label}</span>
-            <span className="num">{rupees(p.v)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

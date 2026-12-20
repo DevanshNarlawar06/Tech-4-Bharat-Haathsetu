@@ -24,6 +24,8 @@ services:
         sync: false
       - key: SARVAM_API_KEY   # hears every voice note, reads 11 languages aloud
         sync: false
+      - key: SARVAM_API_KEY_FALLBACK   # used when the first runs out
+        sync: false
       - key: GROQ_API_KEY
         sync: false
       - key: GROQ_API_KEY_FALLBACK

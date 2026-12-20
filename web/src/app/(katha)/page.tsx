@@ -10,6 +10,7 @@ import { isRtl } from "@/i18n/languages";
 import { BRAND } from "@/lib/brand";
 
 import { FilmPlayer } from "./film-player";
+import { OpenInApp } from "./open-in-app";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-black focus:px-4 focus:py-2 focus:text-white">
         {t.skip}
       </a>
+      <OpenInApp />
       <Nav t={t} locale={locale} />
       <main id="main">
         <Hero t={t} locale={locale} />
@@ -57,7 +59,7 @@ function Nav({ t, locale }: { t: Copy; locale: Locale }) {
   return (
     <header className="lp-nav">
       <div>
-        <Link href={`/landing?lang=${locale}`} className="lp-pill" aria-label={`${BRAND.name} home`}>
+        <Link href={`/?lang=${locale}`} className="lp-pill" aria-label={`${BRAND.name} home`}>
           <Mark size={24} />
           <span className="lp-hide-xs">
             <BrandWordmark height={17} />
@@ -82,7 +84,7 @@ function Nav({ t, locale }: { t: Copy; locale: Locale }) {
                 <Link
                   key={l.code}
                   role="listitem"
-                  href={`/landing?lang=${l.code}`}
+                  href={`/?lang=${l.code}`}
                   lang={l.code}
                   aria-current={l.code === locale ? "true" : undefined}
                 >
@@ -92,7 +94,7 @@ function Nav({ t, locale }: { t: Copy; locale: Locale }) {
               ))}
             </div>
           </details>
-          <Link href={`/?lang=${locale}`} className="lp-btn lp-btn-dark lp-btn-sm">
+          <Link href={`/studio?lang=${locale}`} className="lp-btn lp-btn-dark lp-btn-sm">
             {t.cta}
             <span className="lp-btn-dot">
               <ArrowRight size={16} />
@@ -136,16 +138,16 @@ function Hero({ t, locale }: { t: Copy; locale: Locale }) {
           {t.hero.body}
         </p>
         <div className="kh-rise mt-10 flex flex-wrap justify-center gap-3" style={{ animationDelay: "180ms" }}>
-          <Link href={`/?lang=${locale}`} className="lp-btn lp-btn-dark">
+          <Link href={`/studio?lang=${locale}`} className="lp-btn lp-btn-dark">
             {t.hero.primary}
             <span className="lp-btn-dot">
               <ArrowRight size={18} />
             </span>
           </Link>
-          <a href="#film" className="lp-btn lp-btn-light">
-            {t.hero.watch}
+          <a href={BRAND.bazaar} className="lp-btn lp-btn-light">
+            {t.hero.secondary}
             <span className="lp-btn-dot">
-              <ArrowRight size={18} className="rotate-90" />
+              <ArrowUpRight size={18} />
             </span>
           </a>
         </div>
@@ -356,7 +358,7 @@ function Closing({ t, locale }: { t: Copy; locale: Locale }) {
       <p className="soft mt-7 text-[1.15rem] sm:text-[1.35rem]">{t.closing.tagline}</p>
       <h2 className="mx-auto mt-16 max-w-2xl text-[2rem] sm:text-[2.6rem]">{t.closing.title}</h2>
       <div className="mt-10 flex flex-wrap justify-center gap-3">
-        <Link href={`/?lang=${locale}`} className="lp-btn lp-btn-dark">
+        <Link href={`/studio?lang=${locale}`} className="lp-btn lp-btn-dark">
           {t.closing.primary}
           <span className="lp-btn-dot">
             <ArrowRight size={18} />

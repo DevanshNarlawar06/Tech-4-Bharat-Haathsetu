@@ -281,7 +281,6 @@ export type PublicProduct = {
   reel_url?: string;
   story?: string;
   has_passport: boolean;
-  wage_share?: number;
 };
 
 export type PublicMaker = {
@@ -315,7 +314,6 @@ export type PublicPassport = {
   district?: string | null;
   beneficiary_verified: boolean;
   product: PublicProduct;
-  money?: { price: number; wage: number; material: number; other: number; wage_per_hour: number; hours: number };
   scan_count: number;
   public_key_hex?: string;
 };

@@ -41,7 +41,6 @@ from app.services.marketing import events
 from app.services.marketing.posts import maker_item_url
 from app.services.marketing.views import public_product
 from app.services.passport.signing import decode_payload, verify_passport
-from app.services.pricing.floor import compute_floor
 
 router = APIRouter(prefix="/public", tags=["public"])
 links = APIRouter(tags=["public"])
@@ -180,25 +179,6 @@ def passport_page(product_id: uuid.UUID, request: Request, session: SessionDep) 
     )
     session.commit()
 
-    money = None
-    if product.price and product.hours_of_work is not None:
-        floor = compute_floor(
-            product.material_cost or 0,
-            product.hours_of_work,
-            profile.wage_per_hour if profile else None,
-        )
-        wage = floor.labour_cost
-        material = floor.material_cost
-        rest = max(product.price - wage - material, 0)
-        money = {
-            "price": product.price,
-            "wage": wage,
-            "material": material,
-            "other": rest,
-            "wage_per_hour": floor.wage_per_hour,
-            "hours": floor.hours,
-        }
-
     return PublicPassport(
         product_id=product.id,
         verified=verified,
@@ -215,7 +195,6 @@ def passport_page(product_id: uuid.UUID, request: Request, session: SessionDep) 
         district=payload.get("dist") or (profile.district if profile else None),
         beneficiary_verified=bool(profile and profile.beneficiary_verified),
         product=public_product(session, product),
-        money=money,
         scan_count=passport.scan_count,
         public_key_hex=key or None,
     )

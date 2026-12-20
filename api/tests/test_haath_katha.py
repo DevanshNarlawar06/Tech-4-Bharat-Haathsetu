@@ -357,13 +357,12 @@ def test_public_maker_page_and_passport(ctx):
     body = page.json()
     assert body["name"] == "Meena Devi" and len(body["products"]) == 1
     assert "+9198" not in page.text  # no phone number ever leaves through a public page
-    assert body["products"][0]["wage_share"] == 12 * settings.FAIR_WAGE_PER_HOUR
+    assert "wage_share" not in body["products"][0]  # buyers see the price only
 
     passport = ctx["client"].get(f"/api/v1/public/passports/{kit['product']['id']}").json()
     assert passport["verified"] is True
     assert passport["village"] == "Ranti"
-    assert passport["money"]["wage"] == 12 * settings.FAIR_WAGE_PER_HOUR
-    assert passport["money"]["price"] == kit["product"]["price"]
+    assert "money" not in passport  # no price breakdown for buyers
 
     qr = ctx["client"].get(f"/api/v1/passports/{kit['product']['id']}/qr.svg")
     assert qr.status_code == 200 and qr.headers["content-type"].startswith("image/svg")
@@ -384,7 +383,8 @@ def test_posting_to_her_page_lists_the_piece_on_the_marketplace(ctx):
     assert item["id"] == kit["product"]["id"]
     assert item["artisan"]["slug"] == "meena-devi-ranti"
     assert item["artisan"]["village"] == "Ranti"
-    assert item["wage_share"] == 12 * settings.FAIR_WAGE_PER_HOUR
+    for hidden in ("price_floor", "price_p50", "material_cost", "wage_share"):
+        assert hidden not in item  # buyers see the price only
     assert item["has_passport"] is True
     assert "+9198" not in listing.text
     one = client.get(f"/api/v1/catalog/products/{item['id']}").json()

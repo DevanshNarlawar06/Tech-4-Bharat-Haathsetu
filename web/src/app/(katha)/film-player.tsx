@@ -3,8 +3,8 @@
 import { useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
-/* The launch film. Plays muted on loop like a showreel; one tap restarts it
-   with sound. */
+/* The launch film. Plays muted on loop like a showreel; a tap on the film or
+   the button restarts it with sound. */
 export function FilmPlayer({ sound, mute }: { sound: string; mute: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
@@ -28,6 +28,8 @@ export function FilmPlayer({ sound, mute }: { sound: string; mute: string }) {
     <div className="lp-film">
       <video
         ref={ref}
+        onClick={muted ? toggle : undefined}
+        style={muted ? { cursor: "pointer" } : undefined}
         className="lp-film-video"
         src="/media/haatsetu-film.mp4"
         poster="/media/haatsetu-film-poster.jpg"

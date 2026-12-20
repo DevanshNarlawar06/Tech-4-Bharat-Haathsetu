@@ -64,7 +64,7 @@ export function VerticalsPanel() {
 export function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col gap-6 overflow-y-auto bg-sidebar px-4 py-5 text-sidebar-foreground lg:flex">
-      <Link href="/landing" className="rounded-xl px-2" aria-label={`${BRAND.name} home`}>
+      <Link href="/" className="rounded-xl px-2" aria-label={`${BRAND.name} home`}>
         <Wordmark showTagline onDark />
       </Link>
       <ConsoleNav />

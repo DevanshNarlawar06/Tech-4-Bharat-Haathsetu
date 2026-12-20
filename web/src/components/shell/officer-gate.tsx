@@ -57,7 +57,7 @@ function OfficerSignIn() {
   return (
     <main className="flex min-h-dvh flex-1 items-center justify-center bg-paper px-4 py-10">
       <div className="w-full max-w-md">
-        <Link href="/landing" className="mb-8 inline-block" aria-label="HaatSetu home">
+        <Link href="/" className="mb-8 inline-block" aria-label="HaatSetu home">
           <Wordmark showTagline />
         </Link>
         <div className="hs-card bg-cream p-6 sm:p-8">

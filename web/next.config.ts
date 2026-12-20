@@ -8,13 +8,10 @@ const nextConfig: NextConfig = {
   },
   // The console used to live at the site root (and before that, verification
   // was "artisan-verification"). Keep every old link working.
-  // The artisan app is the site's front door: / serves the studio, the
-  // marketing page lives at /landing.
-  async rewrites() {
-    return [{ source: "/", destination: "/studio" }];
-  },
+  // / is the landing page, /onboarding signs people up, /studio is the app.
   async redirects() {
     return [
+      { source: "/landing", destination: "/", permanent: true },
       { source: "/artisan-verification", destination: "/console/verification", permanent: true },
       { source: "/artisan-verification/:id", destination: "/console/verification/:id", permanent: true },
       { source: "/producer-verification", destination: "/console/verification", permanent: true },

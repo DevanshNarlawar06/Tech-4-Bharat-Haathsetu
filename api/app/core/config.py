@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     # Sarvam hears every voice note first and reads eleven languages aloud. Paid
     # from credits; without a key, or when they run out, Groq and Gemini do it.
     SARVAM_API_KEY: str = ""
+    SARVAM_API_KEY_FALLBACK: str = ""
 
     # Groq hears a voice note (Whisper) when Sarvam cannot, so audio rarely
     # spends the Gemini allowance. Two keys from two Groq accounts: when the first is rate

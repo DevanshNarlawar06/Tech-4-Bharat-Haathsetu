@@ -29,6 +29,10 @@ BASE = "https://api.sarvam.ai"
 STT_MODEL = "saaras:v4"
 TTS_MODEL = "bulbul:v4-flash"
 
+# Refusals that are about the key, so another one may still work: bad or
+# revoked (401, 403), out of credits (402), over its limit (429).
+TRY_NEXT_KEY = {401, 402, 403, 429}
+
 # Sarvam takes 30 s a call. Parts end at a pause somewhere in this stretch.
 PART_MIN_S, PART_MAX_S = 20, 29
 
@@ -49,8 +53,14 @@ VOICES = {
 }
 
 
+def keys() -> list[str]:
+    """The keys to try, in order. The second takes over when the first is refused."""
+    both = [settings.SARVAM_API_KEY, settings.SARVAM_API_KEY_FALLBACK]
+    return [k for k in dict.fromkeys(both) if k]
+
+
 def available() -> bool:
-    return bool(settings.SARVAM_API_KEY) and not settings.demo_ai
+    return bool(keys()) and not settings.demo_ai
 
 
 def _code(language: str | None) -> str:
@@ -64,21 +74,26 @@ def _code(language: str | None) -> str:
 def _post(path: str, **kwargs) -> dict:
     if not available():
         raise ProviderUnavailableError("SARVAM_API_KEY is not set")
-    try:
-        res = httpx.post(
-            BASE + path,
-            headers={"api-subscription-key": settings.SARVAM_API_KEY},
-            timeout=httpx.Timeout(25.0, connect=5.0),
-            **kwargs,
-        )
-    except httpx.HTTPError as exc:
-        raise ProviderUnavailableError(f"Sarvam could not be reached: {exc}") from exc
-    if res.status_code == 402:
-        # Not a glitch: every call fails until someone tops the account up.
-        log.error("sarvam_out_of_credits", path=path)
-    if res.status_code != 200:
-        raise ProviderUnavailableError(f"Sarvam refused ({res.status_code}): {res.text[:200]}")
-    return res.json()
+    for number, key in enumerate(keys(), start=1):
+        try:
+            res = httpx.post(
+                BASE + path,
+                headers={"api-subscription-key": key},
+                timeout=httpx.Timeout(25.0, connect=5.0),
+                **kwargs,
+            )
+        except httpx.HTTPError as exc:
+            # The network, not the key: a second key would only make her wait.
+            raise ProviderUnavailableError(f"Sarvam could not be reached: {exc}") from exc
+        if res.status_code == 200:
+            return res.json()
+        if res.status_code == 402:
+            # Not a glitch: this key fails until someone tops its account up.
+            log.error("sarvam_out_of_credits", path=path, key=number)
+        if res.status_code not in TRY_NEXT_KEY:
+            break
+        log.warning("sarvam_key_refused", path=path, key=number, status=res.status_code)
+    raise ProviderUnavailableError(f"Sarvam refused ({res.status_code}): {res.text[:200]}")
 
 
 def _parts(audio: bytes) -> list[bytes]:

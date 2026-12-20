@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 
-import { DEMO_MAKERS, DEMO_PIECES } from "./catalogue.ts";
+import { DEMO_MAKERS, DEMO_MATERIAL_COST, DEMO_PIECES, WAGE_PER_HOUR } from "./catalogue.ts";
 
 test("every demo piece has a maker, photos and a unique id", () => {
   assert.equal(new Set(DEMO_PIECES.map((p) => p.id)).size, DEMO_PIECES.length);
@@ -15,7 +15,7 @@ test("every demo piece has a maker, photos and a unique id", () => {
 
 test("no demo piece is priced below the maker's wage floor", () => {
   for (const p of DEMO_PIECES) {
-    const floor = Math.round((p.materialCost! + p.wage!) * 1.12);
+    const floor = Math.round((DEMO_MATERIAL_COST.get(p.id)! + p.hours! * WAGE_PER_HOUR) * 1.12);
     assert.ok(p.price >= floor, `${p.id}: ${p.price} is below ${floor}`);
   }
 });

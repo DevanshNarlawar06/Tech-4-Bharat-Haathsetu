@@ -293,8 +293,6 @@ class PublicProduct(BaseModel):
     reel_url: str | None = None
     story: str | None = None
     has_passport: bool = False
-    # Of the price, how much is her wage: the "where your money goes" line.
-    wage_share: int | None = None
 
 
 class PublicMaker(BaseModel):
@@ -329,7 +327,6 @@ class PublicPassport(BaseModel):
     district: str | None = None
     beneficiary_verified: bool = False
     product: PublicProduct
-    money: dict | None = None
     scan_count: int = 0
     public_key_hex: str | None = None
 

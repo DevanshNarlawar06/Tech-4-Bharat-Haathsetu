@@ -49,7 +49,8 @@ def _voice() -> str:
     """Who hears voice notes. Says which keys are set, never the keys."""
     if settings.demo_ai:
         return "demo"
-    ears = ["sarvam"] if settings.SARVAM_API_KEY else []
+    spare = {k for k in (settings.SARVAM_API_KEY, settings.SARVAM_API_KEY_FALLBACK) if k}
+    ears = [f"sarvam ({len(spare)} key{'s' if len(spare) > 1 else ''})"] if spare else []
     keys = len({k for k in (settings.GROQ_API_KEY, settings.GROQ_API_KEY_FALLBACK) if k})
     if keys:
         ears.append(f"groq ({keys} key{'s' if keys > 1 else ''})")

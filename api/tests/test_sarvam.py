@@ -113,3 +113,24 @@ def test_listen_falls_back_to_gemini_then_says_so(calls, session, monkeypatch):
     monkeypatch.setattr(speech, "_gemini", down)
     with pytest.raises(ProviderUnavailableError):
         speech.speak(session, "दुसरं", "mr")
+
+
+@pytest.mark.parametrize(("status", "tried"), [(402, 2), (429, 2), (403, 2), (500, 1), (400, 1)])
+def test_the_second_key_is_tried_only_when_the_first_is_the_problem(
+    monkeypatch, calls, status, tried
+):
+    used: list[str] = []
+
+    def post(url, **kwargs):
+        used.append(kwargs["headers"]["api-subscription-key"])
+        code = status if used[-1] == "key" else 200
+        return httpx.Response(code, json={"transcript": "सीता"})
+
+    monkeypatch.setattr(sarvam.httpx, "post", post)
+    monkeypatch.setattr(settings, "SARVAM_API_KEY_FALLBACK", "spare")
+    if tried == 2:
+        assert sarvam.transcribe(b"x", "audio/webm", "mr") == "सीता"
+    else:
+        with pytest.raises(ProviderUnavailableError):
+            sarvam.transcribe(b"x", "audio/webm", "mr")
+    assert used == ["key", "spare"][:tried]

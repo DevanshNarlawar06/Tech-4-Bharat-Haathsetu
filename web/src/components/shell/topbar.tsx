@@ -33,7 +33,7 @@ export function Topbar({ title, subtitle }: { title: string; subtitle?: string }
           >
             <SheetTitle className="sr-only">Console menu</SheetTitle>
             <SheetDescription className="sr-only">{BRAND.console}</SheetDescription>
-            <Link href="/landing" onClick={() => setOpen(false)} className="rounded-xl">
+            <Link href="/" onClick={() => setOpen(false)} className="rounded-xl">
               <Wordmark showTagline onDark />
             </Link>
             <ConsoleNav onNavigate={() => setOpen(false)} />
