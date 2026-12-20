@@ -66,7 +66,8 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 | Second Sarvam key that takes over when the first runs out | Sarthak (with Claude) | `api/sarvam-fallback-key` | done, merged |
 | "Decoding failed" after a spoken answer: record in one piece, plain message | Sarthak (with Claude) | `web/recording-decode` | done, merged |
 | `/` is the landing page, `/onboarding` signs up, `/studio` is the app; buyers no longer see a price breakdown | Sarthak (with Claude) | `web/landing-front-door` | done, merged |
-| "Set your price" step when adding a piece, with the AI suggestion in it | Devansh | `feat/price-step` | in review |
+| "Set your price" step when adding a piece, with the AI suggestion in it | Devansh | `feat/price-step` | done, merged |
+| Sign-up: phone step no longer skipped by an expired or someone else's unfinished sign-up | Devansh | `fix/signup-phone` | done, merged |
 | Supervisor agent (plan-to-win item 1) | _open_ | | |
 | Field pilot (plan-to-win item 4) | _open_ | | |
 
@@ -115,6 +116,15 @@ Newest first.
 - **Faster:** the market check starts once we know what the piece is, in its own thread beside the studio photo, instead of after the whole kit.
 - **Moved:** the price editor is now `web/src/components/katha/price.tsx`, shared by the new step and the piece's page. No API change.
 - **Checked:** the whole flow at phone size in English, with a fake slow Lyzr. The thread has not been tried with real Lyzr.
+### 2026-12-20 · Sarthak (Claude) · Merged `fix/signup-phone` and `feat/price-step`
+- On the price step, saving new hours or cost now stays on the step and shows the new price (it used to leave). The material cost box there takes Indian-language digits.
+- Not clicked through in a browser after the merge.
+
+### 2026-12-20 · Devansh · Phone step at sign-up, on `fix/signup-phone`
+
+- **Cause:** a phone with an unfinished sign-up opens on "What is your name?", past the phone step. If that sign-in had expired, the session was cleared but the screen stayed, so no answer could be saved. Both were so before the `/onboarding` move.
+- **Done (web only):** `useStage` now also listens for signing in and out (`subscribeSession` in `api.ts`), so an expired sign-in goes to the phone step. The first question shows her number and "Use a different number".
+- **Also:** number boxes take digits typed on an Indian-language keyboard (`web/src/lib/katha/digits.ts`). Still to do: the material cost box on the piece page, which `feat/price-step` moves.
 
 ### 2026-12-19 (late) · Devansh · AI price suggestion, on `feat/pricing-agents`
 

@@ -5,6 +5,7 @@ import { Check, ChevronRight, IndianRupee, Loader2, MapPin, MessageCircle, Send 
 
 import { Empty, ErrorNote, One, Sheet, Shell, Skeleton, T, useToast, vars } from "@/components/katha/ui";
 import { api, type Enquiry } from "@/lib/katha/api";
+import { asciiDigits } from "@/lib/katha/digits";
 
 const INTENTS = [
   { hi: "हाँ, उपलब्ध है", en: "Yes, it is available" },
@@ -194,7 +195,7 @@ function Thread({ enquiry, onClose }: { enquiry: Enquiry; onClose: () => void })
           <div className="flex gap-2">
             <div className="relative flex-1">
               <IndianRupee size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-              <input className="kh-input pl-9" inputMode="numeric" placeholder="Amount" value={sale} onChange={(e) => setSale(e.target.value.replace(/\D/g, ""))} />
+              <input className="kh-input pl-9" inputMode="numeric" placeholder="Amount" value={sale} onChange={(e) => setSale(asciiDigits(e.target.value).replace(/\D/g, ""))} />
             </div>
             <button className="kh-btn kh-btn-dark" disabled={!sale || busy} onClick={sold}>
               <Check size={18} /> Sold

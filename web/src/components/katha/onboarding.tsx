@@ -19,9 +19,10 @@ import { useEffect, useState } from "react";
 
 import { LanguageGrid, LanguagePicker } from "@/components/katha/language-picker";
 import { PhotoStep } from "@/components/katha/photo-step";
-import { Bi, ErrorNote, Shell, Wordmark, useBilingual, vars } from "@/components/katha/ui";
+import { Bi, ErrorNote, One, Shell, Wordmark, useBilingual, vars } from "@/components/katha/ui";
 import { setLang, useLang } from "@/i18n/client";
-import { api, getSession, saveSession, type Profile } from "@/lib/katha/api";
+import { api, clearSession, getSession, saveSession, type Profile } from "@/lib/katha/api";
+import { asciiDigits } from "@/lib/katha/digits";
 import { VoiceQuestion } from "@/components/katha/voice-question";
 
 export const INTRO_KEY = "hs.intro";
@@ -271,7 +272,7 @@ export function AboutYou({ onDone }: { onDone: () => void }) {
                 inputMode="numeric"
                 placeholder="80"
                 value={form.wage_per_hour}
-                onChange={(e) => setForm({ ...form, wage_per_hour: e.target.value.replace(/\D/g, "").slice(0, 5) })}
+                onChange={(e) => setForm({ ...form, wage_per_hour: asciiDigits(e.target.value).replace(/\D/g, "").slice(0, 5) })}
                 aria-label="Rupees per hour"
               />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--muted)]">/ hr</span>
@@ -292,6 +293,17 @@ export function AboutYou({ onDone }: { onDone: () => void }) {
   const last = qi === ABOUT.length - 1;
   return (
     <Shell right={<LanguagePicker />} onBack={qi > 0 ? () => setQi(qi - 1) : undefined}>
+      {/* Coming back to an unfinished sign-up lands here, past the phone step: show
+          whose it is, with a way to use another number. Clearing the session
+          takes her to the phone screen. */}
+      {qi === 0 && (
+        <p className="mb-5 flex flex-wrap items-center justify-between gap-x-3 text-sm text-[var(--muted)]">
+          <span dir="ltr">{getSession()?.phone?.replace(/^(\+91)(\d{5})(\d{5})$/, "$1 $2 $3")}</span>
+          <button type="button" className="kh-btn kh-btn-quiet kh-btn-sm" onClick={clearSession}>
+            <One hi="दूसरा नंबर इस्तेमाल करें" en="Use a different number" />
+          </button>
+        </p>
+      )}
       <VoiceQuestion
         key={q.field}
         field={q.field}

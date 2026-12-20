@@ -9,6 +9,7 @@ import { Price } from "@/components/katha/price";
 import { usePriceAdvice } from "@/components/katha/price-advice";
 import { VoiceQuestion } from "@/components/katha/voice-question";
 import { api, newClientId, type Job, type Kit } from "@/lib/katha/api";
+import { asciiDigits } from "@/lib/katha/digits";
 import { shrinkPhoto } from "@/lib/katha/photo";
 import { useLang, useTranslation } from "@/i18n/client";
 import { type Recorder, toWav } from "@/lib/katha/audio";
@@ -262,8 +263,9 @@ export default function NewPiece() {
 /* ---------- Set the price ---------- */
 
 function PriceStep({ kit, wage, onDone }: { kit: Kit; wage?: number; onDone: () => void }) {
-  const ai = usePriceAdvice(kit.id, "new");
-  return <Price kit={kit} ai={ai} wage={wage} step onChange={onDone} />;
+  const [current, setCurrent] = useState(kit);
+  const ai = usePriceAdvice(kit.id, `new:${current.product?.price_floor}`);
+  return <Price kit={current} ai={ai} wage={wage} step onChange={setCurrent} onDone={onDone} />;
 }
 
 function progress(job: Job | null) {
@@ -630,7 +632,7 @@ function Details({
             placeholder="Other"
             className="kh-input col-span-2 min-h-[54px] text-center text-lg"
             value={HOURS.includes(hours) ? "" : hours}
-            onChange={(e) => setHours(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))}
+            onChange={(e) => setHours(asciiDigits(e.target.value).replace(/[^\d.]/g, "").slice(0, 5))}
           />
         </div>
       </div>
@@ -646,7 +648,7 @@ function Details({
             className="kh-input pl-10 text-xl"
             placeholder="300"
             value={material}
-            onChange={(e) => setMaterial(e.target.value.replace(/\D/g, "").slice(0, 7))}
+            onChange={(e) => setMaterial(asciiDigits(e.target.value).replace(/\D/g, "").slice(0, 7))}
           />
         </div>
       </div>

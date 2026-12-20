@@ -7,7 +7,7 @@ import { useEffect, useSyncExternalStore, useState } from "react";
 import { INTRO_KEY } from "@/components/katha/onboarding";
 import { hasChosenLang, setLang, subscribeLang } from "@/i18n/client";
 import { isLang } from "@/i18n/languages";
-import { getSession } from "@/lib/katha/api";
+import { getSession, subscribeSession } from "@/lib/katha/api";
 
 export type Stage = "language" | "story" | "signin" | "about" | "app";
 
@@ -21,11 +21,16 @@ function readStage(): Stage {
   return "signin";
 }
 
+// A language picked, or a sign-in that began or ended, moves her to another step.
+function subscribe(fn: () => void) {
+  const stops = [subscribeLang(fn), subscribeSession(fn)];
+  return () => stops.forEach((stop) => stop());
+}
+
 /** The stage, or null on the server: everything here lives in localStorage.
     `refresh` re-reads it after a step is done. */
 export function useStage(): { stage: Stage | null; refresh: () => void } {
-  // Re-read on a language change too, so picking one moves her on.
-  const stored = useSyncExternalStore(subscribeLang, readStage, () => null);
+  const stored = useSyncExternalStore(subscribe, readStage, () => null);
   const [, bump] = useState(0);
 
   // Arriving from the landing page in a language: take it as her choice.

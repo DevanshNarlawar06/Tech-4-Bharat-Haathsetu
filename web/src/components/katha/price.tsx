@@ -6,6 +6,7 @@ import { Check, ChevronDown, Loader2, Pencil, ShieldCheck } from "lucide-react";
 import { PriceAdviceCard, type usePriceAdvice } from "@/components/katha/price-advice";
 import { ErrorNote, One, T, useToast } from "@/components/katha/ui";
 import { api, type Kit, rupees } from "@/lib/katha/api";
+import { asciiDigits } from "@/lib/katha/digits";
 
 /* The floor is arithmetic on the API side (api/app/services/pricing/floor.py):
    materials + hours × wage, plus 12% for wear, wastage and packing. Show that working. */
@@ -44,12 +45,15 @@ export function Price({
   wage,
   step,
   onChange,
+  onDone,
 }: {
   kit: Kit;
   ai: ReturnType<typeof usePriceAdvice>;
   wage?: number;
   step?: boolean;
   onChange: (k: Kit) => void;
+  /** She has decided the price (the step while adding a piece). */
+  onDone?: () => void;
 }) {
   const p = kit.product!;
   const toast = useToast();
@@ -74,6 +78,9 @@ export function Price({
     setError(null);
     try {
       onChange(await api.updateKit(kit.id, body));
+      // New hours or costs mean a new price to look at; anything else is her answer.
+      if ("hours_of_work" in body) setEditInputs(false);
+      else onDone?.();
       toast("दाम रख लिया · Price saved");
     } catch (e) {
       setError((e as Error).message);
@@ -103,7 +110,7 @@ export function Price({
         </div>
         <label className="block">
           <span className="kh-label"><T k="सामान की लागत ₹ · Material cost" /></span>
-          <input className="kh-input" inputMode="numeric" value={material} onChange={(e) => setMaterial(e.target.value.replace(/\D/g, ""))} />
+          <input className="kh-input" inputMode="numeric" value={material} onChange={(e) => setMaterial(asciiDigits(e.target.value).replace(/\D/g, ""))} />
         </label>
         {error && <ErrorNote message={error} />}
         <button
@@ -179,7 +186,7 @@ export function Price({
         className="kh-btn kh-btn-primary kh-btn-lg mb-4 mt-4 w-full"
         disabled={saving || (!step && price === p.price)}
         onClick={() =>
-          price === p.price ? onChange(kit) : save({ price, ...(reason && price !== advice?.price ? { price_reason: reason } : {}) })
+          price === p.price ? onDone?.() : save({ price, ...(reason && price !== advice?.price ? { price_reason: reason } : {}) })
         }
       >
         {saving ? <Loader2 size={18} className="kh-spin" /> : <Check size={18} />} {step ? <T k="यही दाम रखें, आगे बढ़ें · Keep this price and go on" /> : <T k="यह दाम रखें · Keep this price" />}
