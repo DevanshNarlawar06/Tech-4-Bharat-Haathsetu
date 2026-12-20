@@ -6,8 +6,8 @@ export const BRAND = {
   name: "HaatSetu",
   nameHi: "हाटसेतु",
   /** Short promise, used in titles and the landing hero. */
-  headline: "Made by hand. Sold by the maker.",
-  headlineHi: "हाथ का हुनर, सीधा बाज़ार तक।",
+  headline: "Handmade, from the heart. Sold by the maker.",
+  headlineHi: "हाथ से, दिल से। सीधा बाज़ार तक।",
   tagline: "From the village haat to every market",
   taglineHi: "गाँव के हाट से हर बाज़ार तक",
   description:
