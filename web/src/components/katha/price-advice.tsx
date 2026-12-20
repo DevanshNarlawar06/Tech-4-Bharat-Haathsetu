@@ -130,8 +130,8 @@ export function PriceAdviceCard({
       <div className="mt-6">
         <p className="mb-3 text-center text-[var(--muted)]">
           <One
-            hi="AI बाज़ार देख रहा है। दो-तीन मिनट लग सकते हैं। यह पन्ना बंद कर दें तो भी काम चलता रहेगा।"
-            en="The AI is checking the market. It can take a few minutes, and you can close this."
+            hi="AI बाज़ार देख रहा है। दो-तीन मिनट लग सकते हैं। रुकना ज़रूरी नहीं, आप आगे बढ़ सकते हैं।"
+            en="The AI is checking the market. It can take a few minutes. You do not have to wait."
           />
         </p>
         <StepList steps={job.steps} />

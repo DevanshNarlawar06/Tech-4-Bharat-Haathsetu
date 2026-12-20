@@ -315,7 +315,6 @@ def run_kit_job(
     answers: dict[str, str] | None = None,
 ) -> None:
     """Entry point for BackgroundTasks. Owns its own database session."""
-    market: tuple[uuid.UUID, dict[str, str]] | None = None
     with db.new_session() as session:
         job = session.get(Job, job_id)
         kit = session.get(MarketingKit, kit_id)
@@ -354,7 +353,12 @@ def run_kit_job(
                 kit.transcript = "\n".join(answers.values())
             session.add(kit)
             session.add(product)
+            market = None if revising else _queue_market_check(session, kit, product, job.owner_id)
             jobs.set_step(session, job, "story", jobs.DONE)
+            if market:
+                # We know what the piece is. Look at the market while her photo
+                # is being prepared, so the price step has less to wait for.
+                research.start(*market)
 
             if not revising:
                 jobs.set_step(session, job, "studio", jobs.RUNNING)
@@ -414,8 +418,6 @@ def run_kit_job(
                 product.status = ProductStatus.READY
             session.add(kit)
             session.add(product)
-            if not revising:
-                market = _queue_market_check(session, kit, product, job.owner_id)
             jobs.finish(session, job, str(kit.id))
             log.info("kit_ready", kit_id=str(kit.id))
         except AppError as exc:
@@ -435,7 +437,3 @@ def run_kit_job(
                 kit.status = KitStatus.FAILED if not kit.story_hi else KitStatus.READY
                 session.add(kit)
             jobs.fail(session, job, "Something went wrong on our side. Please try again.")
-
-    # Her piece is ready and on screen; this takes a minute or two more.
-    if market:
-        research.run_research_job(*market)

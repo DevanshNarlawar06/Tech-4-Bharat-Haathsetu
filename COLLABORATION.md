@@ -62,11 +62,12 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 | Listen works in every language (server speech when the phone has no voice), Render keep-awake, Android 3.2 | Devansh | `fix/listen-all-languages` | done, merged |
 | Sarvam hears every voice note (22 languages) and reads 11 aloud; Groq and Gemini back it up | Devansh | `fix/listen-all-languages` | done, merged |
 | Questions read themselves and the mic opens on its own (onboarding, new piece) | Devansh | `feat/auto-listen` | in review |
-| AI price suggestion: Lyzr agents research the market, our code sets the price; **migration** `d5e0_market_research` | Devansh | `feat/pricing-agents` | in review |
+| AI price suggestion: Lyzr agents research the market, our code sets the price; **migration** `d5e0_market_research` | Devansh | `feat/pricing-agents` | done, merged (PR #21) |
 | Second Sarvam key that takes over when the first runs out | Sarthak (with Claude) | `api/sarvam-fallback-key` | done, merged |
 | "Decoding failed" after a spoken answer: record in one piece, plain message | Sarthak (with Claude) | `web/recording-decode` | done, merged |
 | `/` is the landing page, `/onboarding` signs up, `/studio` is the app; buyers no longer see a price breakdown | Sarthak (with Claude) | `web/landing-front-door` | done, merged |
-| Sign-up: phone step no longer skipped by an expired or someone else's unfinished sign-up | Devansh | `fix/signup-phone` | in review |
+| "Set your price" step when adding a piece, with the AI suggestion in it | Devansh | `feat/price-step` | done, merged |
+| Sign-up: phone step no longer skipped by an expired or someone else's unfinished sign-up | Devansh | `fix/signup-phone` | done, merged |
 | Supervisor agent (plan-to-win item 1) | _open_ | | |
 | Field pilot (plan-to-win item 4) | _open_ | | |
 
@@ -108,6 +109,16 @@ Newest first. One line each: date, who, what changed, and whether old clients br
 ## Handoff notes
 
 Newest first.
+
+### 2026-12-19 (night) · Devansh · Price step, on `feat/price-step`
+
+- **Done:** adding a piece now ends with "Set your price": the slider, the AI's market check and its suggestion. She can take the AI's price, set her own, or keep the price from her costs, without waiting for the AI. Pieces added without hours or costs skip the step.
+- **Faster:** the market check starts once we know what the piece is, in its own thread beside the studio photo, instead of after the whole kit.
+- **Moved:** the price editor is now `web/src/components/katha/price.tsx`, shared by the new step and the piece's page. No API change.
+- **Checked:** the whole flow at phone size in English, with a fake slow Lyzr. The thread has not been tried with real Lyzr.
+### 2026-12-20 · Sarthak (Claude) · Merged `fix/signup-phone` and `feat/price-step`
+- On the price step, saving new hours or cost now stays on the step and shows the new price (it used to leave). The material cost box there takes Indian-language digits.
+- Not clicked through in a browser after the merge.
 
 ### 2026-12-20 · Devansh · Phone step at sign-up, on `fix/signup-phone`
 

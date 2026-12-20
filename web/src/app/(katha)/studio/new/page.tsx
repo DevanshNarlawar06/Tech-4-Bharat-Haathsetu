@@ -5,15 +5,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Camera, Check, Mic, Pause, Play, Plus, RotateCcw, ShieldCheck, Square, Upload, X } from "lucide-react";
 
 import { Bi, ErrorNote, ListenButton, One, Shell, StepList, T, useBilingual, useCantRead, vars } from "@/components/katha/ui";
+import { Price } from "@/components/katha/price";
+import { usePriceAdvice } from "@/components/katha/price-advice";
 import { VoiceQuestion } from "@/components/katha/voice-question";
-import { api, newClientId, type Job } from "@/lib/katha/api";
+import { api, newClientId, type Job, type Kit } from "@/lib/katha/api";
 import { asciiDigits } from "@/lib/katha/digits";
 import { shrinkPhoto } from "@/lib/katha/photo";
 import { useLang, useTranslation } from "@/i18n/client";
 import { type Recorder, toWav } from "@/lib/katha/audio";
 import { useAsk } from "@/lib/katha/use-ask";
 
-type Stage = "speak" | "photos" | "details" | "making";
+type Stage = "speak" | "photos" | "details" | "making" | "price";
 
 const PROMPTS = [
   { hi: "यह क्या है?", en: "What is it?" },
@@ -37,6 +39,7 @@ const HEAD: Record<Stage, [string, string]> = {
   photos: ["फ़ोटो · Photos", "One to three photos"],
   details: ["समय और लागत · Time and cost", "So we can protect your wage"],
   making: ["बन रहा है… · Making it…", "This takes about a minute"],
+  price: ["दाम तय कीजिए · Set your price", "The AI suggests, you decide"],
 };
 
 const SAY: Record<Stage, { hi: string; en: string }> = {
@@ -56,6 +59,10 @@ const SAY: Record<Stage, { hi: string; en: string }> = {
     hi: "हम आपकी कहानी, फ़ोटो, सही दाम और पासपोर्ट बना रहे हैं। एक मिनट लगेगा।",
     en: "We are writing your story, cleaning the photo, working out a fair price and signing the passport. It takes about a minute.",
   },
+  price: {
+    hi: "अब दाम तय कीजिए। AI देख रहा है कि ऐसी चीज़ें बाज़ार में कितने की बिकती हैं। चाहें तो उसका सुझाव लीजिए, चाहें तो अपना दाम रखिए।",
+    en: "Now set your price. The AI looks at what pieces like yours sell for. Take its suggestion, or keep your own price.",
+  },
 };
 
 export default function NewPiece() {
@@ -72,9 +79,11 @@ export default function NewPiece() {
   const [job, setJob] = useState<Job | null>(null);
   const [kitId, setKitId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [made, setMade] = useState<Kit | null>(null);
+  const [wage, setWage] = useState<number | undefined>();
   const clientId = useRef(newClientId());
 
-  const stepIndex = { speak: 0, photos: 1, details: 2, making: 3 }[stage];
+  const stepIndex = { speak: 0, photos: 1, details: 2, making: 3, price: 3 }[stage];
 
   const said = Object.fromEntries(Object.entries(answers).filter(([, v]) => v?.trim()));
   const hasStory = longNote ? !!audio : !!said.what;
@@ -113,14 +122,26 @@ export default function NewPiece() {
 
   useEffect(() => {
     if (job?.status === "done" && kitId) {
-      const t = setTimeout(() => router.push(`/studio/kit/${kitId}?new=1`), 900);
+      const done = `/studio/kit/${kitId}?new=1`;
+      const t = setTimeout(async () => {
+        try {
+          const [kit, me] = await Promise.all([api.kit(kitId), api.profile().catch(() => null)]);
+          // Without her hours and costs there is no price to set yet.
+          if (kit.product?.price_floor == null) return router.push(done);
+          setWage(me?.wage_per_hour);
+          setMade(kit);
+          setStage("price");
+        } catch {
+          router.push(done);
+        }
+      }, 900);
       return () => clearTimeout(t);
     }
   }, [job, kitId, router]);
 
   // Leaving mid-way loses the recording: ask first.
   useEffect(() => {
-    if ((!audio && !Object.keys(answers).length) || stage === "making") return;
+    if ((!audio && !Object.keys(answers).length) || stage === "making" || stage === "price") return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
@@ -140,8 +161,8 @@ export default function NewPiece() {
       listen={stage === "speak" ? undefined : SAY[stage]}
     >
       {stage !== "making" && !asking && (
-        <div className="mb-6 mt-2 flex gap-1.5" aria-label={`Step ${stepIndex + 1} of 3`}>
-          {[0, 1, 2].map((i) => (
+        <div className="mb-6 mt-2 flex gap-1.5" aria-label={`Step ${stepIndex + 1} of 4`}>
+          {[0, 1, 2, 3].map((i) => (
             <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--line)]">
               <span
                 className="block h-full rounded-full bg-[var(--clay)] transition-all duration-700"
@@ -184,6 +205,9 @@ export default function NewPiece() {
       {stage === "photos" && <Photos photos={photos} setPhotos={setPhotos} onNext={() => setStage("details")} />}
       {stage === "details" && (
         <Details hours={hours} setHours={setHours} material={material} setMaterial={setMaterial} onNext={submit} />
+      )}
+      {stage === "price" && made && (
+        <PriceStep kit={made} wage={wage} onDone={() => router.push(`/studio/kit/${made.id}?new=1`)} />
       )}
       {stage === "making" && (
         <div className="space-y-5 pt-4">
@@ -234,6 +258,14 @@ export default function NewPiece() {
       )}
     </Shell>
   );
+}
+
+/* ---------- Set the price ---------- */
+
+function PriceStep({ kit, wage, onDone }: { kit: Kit; wage?: number; onDone: () => void }) {
+  const [current, setCurrent] = useState(kit);
+  const ai = usePriceAdvice(kit.id, `new:${current.product?.price_floor}`);
+  return <Price kit={current} ai={ai} wage={wage} step onChange={setCurrent} onDone={onDone} />;
 }
 
 function progress(job: Job | null) {

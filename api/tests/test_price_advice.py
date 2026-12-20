@@ -236,6 +236,8 @@ def agents(monkeypatch):
     monkeypatch.setattr(lyzr, "is_ready", lambda: True)
     monkeypatch.setattr(lyzr, "chat", chat)
     monkeypatch.setattr(research, "check_link", lambda url, price=None: "price_seen")
+    # One in-memory database connection: no second thread on it.
+    monkeypatch.setattr(research, "start", research.run_research_job)
     return calls
 
 

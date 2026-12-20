@@ -12,6 +12,7 @@ import ipaddress
 import re
 import socket
 import statistics
+import threading
 import uuid
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -382,9 +383,11 @@ def _runs_today(session: Session, owner_id: uuid.UUID | None = None) -> int:
 
 def queue(session: Session, kit: MarketingKit, product: Product, owner_id: uuid.UUID) -> Job | None:
     """A market check ready for run_research_job, or None when there is nothing
-    to do: no price floor yet, not set up, checked this week, or out of runs.
+    to do: no hours or cost yet, not set up, checked this week, or out of runs.
     The caller commits."""
-    if product.price_floor is None or not is_available() or running(session, kit):
+    if product.hours_of_work is None or product.material_cost is None:
+        return None
+    if not is_available() or running(session, kit):
         return None
     if is_fresh(latest(session, key_for(describe(product)))):
         return None
@@ -437,3 +440,8 @@ def run_research_job(job_id: uuid.UUID, query: dict[str, str]) -> None:
             log.exception("price_research_crashed")
             session.rollback()
             jobs.fail(session, job, SORRY)
+
+
+def start(job_id: uuid.UUID, query: dict[str, str]) -> None:
+    """Run beside the work already going on, not after it."""
+    threading.Thread(target=run_research_job, args=(job_id, query), daemon=True).start()
