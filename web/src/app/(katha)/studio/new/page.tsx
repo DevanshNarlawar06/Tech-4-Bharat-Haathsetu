@@ -7,6 +7,7 @@ import { ArrowRight, Camera, Check, Mic, Pause, Play, Plus, RotateCcw, ShieldChe
 import { Bi, ErrorNote, ListenButton, One, Shell, StepList, T, useBilingual, useCantRead, vars } from "@/components/katha/ui";
 import { VoiceQuestion } from "@/components/katha/voice-question";
 import { api, newClientId, type Job } from "@/lib/katha/api";
+import { asciiDigits } from "@/lib/katha/digits";
 import { shrinkPhoto } from "@/lib/katha/photo";
 import { useLang, useTranslation } from "@/i18n/client";
 import { type Recorder, toWav } from "@/lib/katha/audio";
@@ -599,7 +600,7 @@ function Details({
             placeholder="Other"
             className="kh-input col-span-2 min-h-[54px] text-center text-lg"
             value={HOURS.includes(hours) ? "" : hours}
-            onChange={(e) => setHours(e.target.value.replace(/[^\d.]/g, "").slice(0, 5))}
+            onChange={(e) => setHours(asciiDigits(e.target.value).replace(/[^\d.]/g, "").slice(0, 5))}
           />
         </div>
       </div>
@@ -615,7 +616,7 @@ function Details({
             className="kh-input pl-10 text-xl"
             placeholder="300"
             value={material}
-            onChange={(e) => setMaterial(e.target.value.replace(/\D/g, "").slice(0, 7))}
+            onChange={(e) => setMaterial(asciiDigits(e.target.value).replace(/\D/g, "").slice(0, 7))}
           />
         </div>
       </div>
