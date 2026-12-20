@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import shutil
 import uuid
+from pathlib import Path
 
 from sqlmodel import select
 
@@ -22,7 +24,54 @@ log = get_logger(__name__)
 REEL_STEPS = ("clips", "cut", "sound", "finish")
 
 
-def run_reel_job(job_id: uuid.UUID, reel_id: uuid.UUID, segments: list[renderer.Segment]) -> None:
+def run_reel_job(
+    job_id: uuid.UUID,
+    reel_id: uuid.UUID,
+    segments: list[renderer.Segment],
+    spool: Path | None = None,
+    lite: bool = False,
+) -> None:
+    try:
+        _run_reel_job(job_id, reel_id, segments, lite)
+    finally:
+        if spool is not None:
+            shutil.rmtree(spool, ignore_errors=True)
+
+
+def _keep_clips(session, reel: Reel, segments: list[renderer.Segment]) -> None:
+    """Store what she sent before rendering, so a second try needs no new upload.
+
+    Committed first: if the server dies mid-render the clips are still there.
+    """
+    session.refresh(reel)
+    if (reel.plan or {}).get("clips"):
+        return
+    kept = []
+    try:
+        for seg in segments:
+            data = seg.data.read_bytes() if isinstance(seg.data, Path) else seg.data
+            kind = "video/mp4" if seg.is_video else "image/jpeg"
+            path = media.kit_path(str(reel.kit_id), "clip", "mp4" if seg.is_video else "jpg")
+            kept.append(
+                {
+                    "url": media.save(data, path, kind),
+                    "video": seg.is_video,
+                    "seconds": seg.seconds,
+                    "caption": seg.caption,
+                }
+            )
+    except Exception as exc:  # noqa: BLE001 - the reel matters more than the copy
+        log.warning("reel_clips_not_kept", reel_id=str(reel.id), error=str(exc)[:200])
+        return
+    reel.plan = {**(reel.plan or {}), "clips": kept}
+    reel.clip_urls = [c["url"] for c in kept]
+    session.add(reel)
+    session.commit()
+
+
+def _run_reel_job(
+    job_id: uuid.UUID, reel_id: uuid.UUID, segments: list[renderer.Segment], lite: bool
+) -> None:
     with db.new_session() as session:
         job = session.get(Job, job_id)
         reel = session.get(Reel, reel_id)
@@ -30,6 +79,7 @@ def run_reel_job(job_id: uuid.UUID, reel_id: uuid.UUID, segments: list[renderer.
             return
         kit = session.get(MarketingKit, reel.kit_id)
         try:
+            _keep_clips(session, reel, segments)
             jobs.set_step(session, job, "clips", jobs.DONE)
             jobs.set_step(session, job, "cut", jobs.RUNNING)
 
@@ -55,14 +105,24 @@ def run_reel_job(job_id: uuid.UUID, reel_id: uuid.UUID, segments: list[renderer.
                         )
                     )
 
-            result = renderer.render(
-                segments,
-                audio_mode=reel.audio_mode,
-                title=(kicker(reel.template, headline), headline),
-                voice=voice,
-                end_lines=(reel.plan or {}).get("end_card") or [],
-                qr_png=qr,
-            )
+            def make(small: bool):
+                return renderer.render(
+                    segments,
+                    lite=small,
+                    audio_mode=reel.audio_mode,
+                    title=(kicker(reel.template, headline), headline),
+                    voice=voice,
+                    end_lines=(reel.plan or {}).get("end_card") or [],
+                    qr_png=qr,
+                )
+
+            try:
+                result = make(lite)
+            except renderer.ReelError:
+                if lite:
+                    raise
+                log.warning("reel_retry_lite", reel_id=str(reel.id))
+                result = make(True)
             jobs.set_step(session, job, "cut", jobs.DONE)
             jobs.set_step(session, job, "sound", jobs.DONE, "music and voice" if voice else "music")
 

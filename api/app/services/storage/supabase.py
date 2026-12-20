@@ -100,6 +100,25 @@ def product_image_path(product_id: str, kind: str, extension: str = "png") -> st
     return f"products/{product_id}/{kind}/{uuid4().hex}.{extension}"
 
 
+def signed_upload_url(path: str, bucket: str | None = None) -> str | None:
+    """A one-time URL the browser can PUT a file to, so big files skip this server."""
+    if not is_configured():
+        return None
+    bucket = bucket or settings.SUPABASE_BUCKET
+    try:
+        response = httpx.post(
+            f"{settings.SUPABASE_URL}/storage/v1/object/upload/sign/{bucket}/{path}",
+            headers=_auth_headers(),
+            timeout=20,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        log.warning("sign_upload_failed", path=path, error=str(exc))
+        return None
+    signed = response.json().get("url")
+    return f"{settings.SUPABASE_URL}/storage/v1{signed}" if signed else None
+
+
 def fetch(url: str) -> bytes:
     """Read an image back out, for enhancing something already stored."""
     try:

@@ -277,6 +277,8 @@ export type Reel = {
   error?: string;
   job?: Job;
   available: boolean;
+  /** Failed, but her clips are stored: it can be made again without filming. */
+  can_retry?: boolean;
 };
 
 export type PublicProduct = {
@@ -426,6 +428,9 @@ export const api = {
     request<Reel>("/reels", { method: "POST", body: json({ kit_id: kitId, template, audio_mode: audioMode }) }),
   renderReel: (id: string, fd: FormData) => request<Reel>(`/reels/${id}/render`, { method: "POST", body: fd }),
   reel: (id: string) => request<Reel>(`/reels/${id}`),
+  retryReel: (id: string) => request<Reel>(`/reels/${id}/retry`, { method: "POST" }),
+  reelOriginals: (id: string, files: File[]) =>
+    request<{ url?: string }[]>(`/reels/${id}/originals`, { method: "POST", body: json({ files: files.map((f) => ({ type: f.type, size: f.size })) }) }),
   reels: (kitId: string) => request<Reel[]>(`/reels?kit_id=${kitId}`),
 
   maker: (slug: string, channel?: string | null) =>

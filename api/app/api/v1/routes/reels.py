@@ -6,8 +6,11 @@
 4. GET  /reels/{id}               status, video and poster
 """
 
+import shutil
+import tempfile
 import uuid
 from datetime import timedelta
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, Query, UploadFile
@@ -22,18 +25,21 @@ from app.models.base import utcnow
 from app.models.marketing import Job, MarketingKit, Reel, ReelStatus
 from app.models.product import Product
 from app.schemas.marketing import JobOut
-from app.services.marketing import audit, jobs
+from app.services.marketing import audit, jobs, media
 from app.services.marketing.acting import resolve_artisan
 from app.services.marketing.views import get_profile, job_out
 from app.services.reels import render as renderer
 from app.services.reels.planner import build_plan
 from app.services.reels.runner import REEL_STEPS, run_reel_job
 from app.services.reels.templates import AUDIO_MODES, MAX_SHOTS, MIN_VIDEO_SHOTS, TEMPLATES
+from app.services.storage import supabase
 
 router = APIRouter(prefix="/reels", tags=["reels"])
 
 MAX_CLIP_BYTES = 40 * 1024 * 1024
 STUCK_AFTER = timedelta(minutes=20)
+PROCESS_STARTED = utcnow().replace(tzinfo=None)
+MAX_ORIGINAL_BYTES = 50 * 1024 * 1024  # the storage plan's limit for one file
 
 
 class ReelCreate(BaseModel):
@@ -55,6 +61,22 @@ class ReelOut(BaseModel):
     error: str | None = None
     job: JobOut | None = None
     available: bool = True
+    # Her clips are stored, so a failed reel can be made again without them.
+    can_retry: bool = False
+
+
+class OriginalFile(BaseModel):
+    type: str
+    size: int
+
+
+class OriginalsIn(BaseModel):
+    files: list[OriginalFile]
+
+
+class UploadTarget(BaseModel):
+    # None: this file is not kept (too large, or storage is off).
+    url: str | None = None
 
 
 def _give_up_if_stuck(session, reel: Reel) -> None:
@@ -62,7 +84,9 @@ def _give_up_if_stuck(session, reel: Reel) -> None:
     if reel.status != ReelStatus.RENDERING:
         return
     since = reel.updated_at.replace(tzinfo=None)
-    if utcnow().replace(tzinfo=None) - since < STUCK_AFTER:
+    # A render that began before this process did died with the last one.
+    restarted = since < PROCESS_STARTED
+    if not restarted and utcnow().replace(tzinfo=None) - since < STUCK_AFTER:
         return
     reel.status = ReelStatus.FAILED
     reel.error = "Making the reel stopped halfway. Please try again."
@@ -87,6 +111,7 @@ def _out(session, reel: Reel) -> ReelOut:
         error=reel.error,
         job=job_out(job) if job else None,
         available=renderer.available(),
+        can_retry=reel.status == ReelStatus.FAILED and bool((reel.plan or {}).get("clips")),
     )
 
 
@@ -210,17 +235,58 @@ def render_reel(
     shots = {s["key"]: s for s in (reel.plan or {}).get("shots", [])}
     order = list(shots)
     keys = shot_keys or order[: len(clips)]
+    # Clips wait on disk, not in memory: five phone clips can be 200 MB.
+    spool = Path(tempfile.mkdtemp(prefix="reel-clips-"))
+    try:
+        segments = _segments(spool, clips, keys, order, shots)
+        job = jobs.create_job(session, "reel", user.id, REEL_STEPS)
+        reel.job_id = job.id
+        reel.clip_urls = []  # filled by the job, once these clips are stored
+        reel.plan = {k: v for k, v in (reel.plan or {}).items() if k != "clips"}
+        reel.status = ReelStatus.RENDERING
+        reel.error = None
+        reel.updated_at = utcnow()
+        session.add(reel)
+        audit.record(
+            session,
+            actor_id=user.id,
+            artisan_id=artisan.id,
+            action="reel.render",
+            entity="reel",
+            entity_id=reel.id,
+            after={"clips": len(segments), "audio": reel.audio_mode},
+        )
+        session.commit()
+    except BaseException:
+        shutil.rmtree(spool, ignore_errors=True)
+        raise
+    background.add_task(run_reel_job, job.id, reel.id, segments, spool)
+    session.refresh(reel)
+    return _out(session, reel)
+
+
+def _segments(
+    spool: Path,
+    clips: list[UploadFile],
+    keys: list[str],
+    order: list[str],
+    shots: dict,
+) -> list[renderer.Segment]:
     segments: list[renderer.Segment] = []
     for index, upload in enumerate(clips):
-        data = upload.file.read()
-        if not data:
+        head = upload.file.read(64)
+        if not head:
             continue
-        if len(data) > MAX_CLIP_BYTES:
+        upload.file.seek(0)
+        path = spool / f"clip{index}"
+        with path.open("wb") as out:
+            shutil.copyfileobj(upload.file, out)
+        if path.stat().st_size > MAX_CLIP_BYTES:
             raise AppError("A clip is too large. Keep each under 30 seconds.").as_http()
-        kind = _video_type(data)
+        kind = _video_type(head)
         is_video = kind is not None
         if not is_video:
-            kind = sniff_type(data, upload.content_type, upload.filename)
+            kind = sniff_type(head, upload.content_type, upload.filename)
             if kind is None or not kind.startswith("image/"):
                 raise AppError("Clips must be videos or photos").as_http()
         key = (
@@ -231,7 +297,7 @@ def render_reel(
         shot = shots.get(key, {})
         segments.append(
             renderer.Segment(
-                data, is_video, float(shot.get("seconds", 4.0)), shot.get("caption", "")
+                path, is_video, float(shot.get("seconds", 4.0)), shot.get("caption", "")
             )
         )
 
@@ -241,24 +307,81 @@ def render_reel(
             "a good listing, but not a reel."
         ).as_http()
 
-    job = jobs.create_job(session, "reel", user.id, REEL_STEPS)
-    reel.job_id = job.id
-    reel.clip_urls = []  # raw clips are not kept
-    reel.status = ReelStatus.RENDERING
-    reel.error = None
-    reel.updated_at = utcnow()
-    session.add(reel)
-    audit.record(
-        session,
-        actor_id=user.id,
-        artisan_id=artisan.id,
-        action="reel.render",
-        entity="reel",
-        entity_id=reel.id,
-        after={"clips": len(segments), "audio": reel.audio_mode},
-    )
-    session.commit()
-    background.add_task(run_reel_job, job.id, reel.id, segments)
+    return segments
+
+
+@router.post("/{reel_id}/originals", response_model=list[UploadTarget])
+def keep_originals(
+    reel_id: uuid.UUID,
+    body: OriginalsIn,
+    user: CurrentUser,
+    session: SessionDep,
+    artisan_id: uuid.UUID | None = Query(default=None),
+) -> list[UploadTarget]:
+    """Where to put the clips as she filmed them. The browser uploads them
+    straight to storage; the render only ever gets the shrunk copies."""
+    artisan = resolve_artisan(session, user, artisan_id)
+    reel = session.get(Reel, reel_id)
+    if reel is None or reel.artisan_id != artisan.id:
+        raise NotFoundError("No such reel").as_http()
+    targets, kept = [], []
+    for file in body.files[:MAX_SHOTS]:
+        url = None
+        family = file.type.split("/")[0]
+        if family in ("video", "image") and 0 < file.size <= MAX_ORIGINAL_BYTES:
+            extension = media.extension_for(file.type, "mp4" if family == "video" else "jpg")
+            path = media.kit_path(str(reel.kit_id), "original", extension)
+            url = supabase.signed_upload_url(path)
+            if url:
+                kept.append(supabase.public_url(path))
+        targets.append(UploadTarget(url=url))
+    if kept:
+        reel.plan = {**(reel.plan or {}), "originals": kept}
+        session.add(reel)
+        session.commit()
+    return targets
+
+
+@router.post("/{reel_id}/retry", response_model=ReelOut)
+def retry_reel(
+    reel_id: uuid.UUID,
+    user: CurrentUser,
+    session: SessionDep,
+    background: BackgroundTasks,
+    artisan_id: uuid.UUID | None = Query(default=None),
+) -> ReelOut:
+    """Make a failed reel again from the stored clips, in the lighter quality."""
+    artisan = resolve_artisan(session, user, artisan_id)
+    reel = session.get(Reel, reel_id)
+    if reel is None or reel.artisan_id != artisan.id:
+        raise NotFoundError("No such reel").as_http()
+    _give_up_if_stuck(session, reel)
+    if reel.status == ReelStatus.RENDERING:
+        return _out(session, reel)
+    clips = (reel.plan or {}).get("clips")
+    if reel.status != ReelStatus.FAILED or not clips:
+        raise AppError("Please film the clips again.").as_http()
+
+    spool = Path(tempfile.mkdtemp(prefix="reel-clips-"))
+    try:
+        segments = []
+        for index, clip in enumerate(clips):
+            path = spool / f"clip{index}"
+            path.write_bytes(media.load(clip["url"]))
+            segments.append(
+                renderer.Segment(path, clip["video"], clip["seconds"], clip["caption"])
+            )
+        job = jobs.create_job(session, "reel", user.id, REEL_STEPS)
+        reel.job_id = job.id
+        reel.status = ReelStatus.RENDERING
+        reel.error = None
+        reel.updated_at = utcnow()
+        session.add(reel)
+        session.commit()
+    except BaseException:
+        shutil.rmtree(spool, ignore_errors=True)
+        raise
+    background.add_task(run_reel_job, job.id, reel.id, segments, spool, True)
     session.refresh(reel)
     return _out(session, reel)
 

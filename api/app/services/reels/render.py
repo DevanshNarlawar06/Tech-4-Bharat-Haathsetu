@@ -7,13 +7,13 @@ import random
 import shutil
 import subprocess
 import tempfile
-import threading
 from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import ImageFont
 
 from app.core.config import settings
+from app.core.heavy import HEAVY
 from app.core.logging import get_logger
 
 log = get_logger(__name__)
@@ -37,15 +37,26 @@ class ReelError(Exception):
 
 
 FAILED_CLIPS = "The reel could not be made from these clips. Try filming again."
-# One render at a time, and few threads: the server has 512 MB, and ffmpeg's
+# Few threads: the server has 512 MB, and ffmpeg's
 # memory grows with every frame thread and every full-size input it holds.
-_ONE_AT_A_TIME = threading.Lock()
 LEAN = ["-threads", "1"]  # before an input: how many threads decode it
 ENCODE = ["-threads", "2", "-pix_fmt", "yuv420p"]
 
 
 # Every shot is written with the same settings, so they can be joined by copying.
 SHOT = ["-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", *ENCODE]
+
+
+# The second try, for when the normal render fails: a smaller picture and the
+# cheapest encoder settings, which need much less memory.
+SHOT_LITE = ["-an", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28"]
+SHOT_LITE += ["-threads", "1", "-pix_fmt", "yuv420p"]
+LITE_SIZE = "540:960"
+
+
+def _finish(graph: str, lite: bool) -> tuple[str, str]:
+    """The filter graph and the label to encode: [v], or a smaller copy of it."""
+    return (f"{graph};[v]scale={LITE_SIZE}[out]", "[out]") if lite else (graph, "[v]")
 
 
 def _dips(length: float, *, start_dip: bool, end_dip: bool = True) -> str:
@@ -70,7 +81,7 @@ def _run(args: list[str]) -> None:
 
 @dataclass
 class Segment:
-    data: bytes
+    data: bytes | Path  # a Path is moved into the render folder, never read into memory
     is_video: bool
     seconds: float
     caption: str = ""
@@ -247,7 +258,7 @@ def window(clip_seconds: float, wanted: float) -> tuple[float, float]:
 
 
 def render(segments: list[Segment], **options) -> Rendered:
-    with _ONE_AT_A_TIME:
+    with HEAVY:
         return _render(segments, **options)
 
 
@@ -261,6 +272,7 @@ def _render(
     title: tuple[str, str] | None = None,
     music: Path | None = None,
     max_seconds: float | None = None,
+    lite: bool = False,
 ) -> Rendered:
     if not available():
         raise ReelError("Reel making is not available on this server right now.")
@@ -289,9 +301,11 @@ def _render(
 
         for i, seg in enumerate(segments):
             wanted = max(2.0, seg.seconds * scale)
-            src = d / f"in{i}"
-            src.write_bytes(seg.data)
-            seg.data = b""  # on disk now; do not hold every clip in memory too
+            if isinstance(seg.data, Path):
+                src = seg.data  # already on disk; left there for a second try
+            else:
+                src = d / f"in{i}"
+                src.write_bytes(seg.data)
             if seg.is_video:
                 clip_len, has_audio = probe(src)
                 start, length = window(clip_len, wanted)
@@ -336,10 +350,11 @@ def _render(
                 sound = f"anullsrc=r=44100:cl=mono,atrim=duration={length}"
             # One ffmpeg run per shot, so only one full-size clip is ever open.
             video, wav = d / f"shot{i}.mp4", d / f"shot{i}.wav"
+            graph_text, out = _finish(f"{_badged(chain, 1)};{sound}[a]", lite)
             _run(
                 [*base, *source, "-i", str(BADGE)]
-                + ["-filter_complex", f"{_badged(chain, 1)};{sound}[a]"]
-                + ["-map", "[v]", *SHOT, "-t", str(length), str(video)]
+                + ["-filter_complex", graph_text]
+                + ["-map", out, *(SHOT_LITE if lite else SHOT), "-t", str(length), str(video)]
                 + ["-map", "[a]", "-c:a", "pcm_s16le", "-t", str(length), str(wav)]
             )
             videos.append(video)
@@ -396,9 +411,10 @@ def _render(
         placed = "[card][qr]overlay=(W-w)/2:640:format=auto," if qr_png else "[card]"
         graph.append(_badged(f"{placed}format=yuv420p{dip}", 2 if qr_png else 1))
         video = d / "end.mp4"
+        graph_text, out = _finish(";".join(graph), lite)
         _run(
-            [*base, *source, "-filter_complex", ";".join(graph)]
-            + ["-map", "[v]", *SHOT, "-t", str(END_SECONDS), str(video)]
+            [*base, *source, "-filter_complex", graph_text]
+            + ["-map", out, *(SHOT_LITE if lite else SHOT), "-t", str(END_SECONDS), str(video)]
         )
         videos.append(video)
         lengths.append(END_SECONDS)
