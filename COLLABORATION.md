@@ -116,6 +116,9 @@ Newest first.
 - **Faster:** the market check starts once we know what the piece is, in its own thread beside the studio photo, instead of after the whole kit.
 - **Moved:** the price editor is now `web/src/components/katha/price.tsx`, shared by the new step and the piece's page. No API change.
 - **Checked:** the whole flow at phone size in English, with a fake slow Lyzr. The thread has not been tried with real Lyzr.
+### 2026-12-20 · Sarthak (Claude) · Reel card moved up, on `web/reel-near-share`
+- Web only: on the piece page the reel is now its own card right under Share, not a row at the bottom. No API change.
+
 ### 2026-12-20 · Sarthak (Claude) · Merged `fix/signup-phone` and `feat/price-step`
 - On the price step, saving new hours or cost now stays on the step and shows the new price (it used to leave). The material cost box there takes Indian-language digits.
 - Not clicked through in a browser after the merge.
