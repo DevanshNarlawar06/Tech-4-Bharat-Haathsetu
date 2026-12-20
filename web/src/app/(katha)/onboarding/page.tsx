@@ -11,6 +11,7 @@ import { AboutYou, ChooseLanguage, Story } from "@/components/katha/onboarding";
 import { Bi, ErrorNote, One, Shell, ToastHost, Wordmark, vars } from "@/components/katha/ui";
 import { useStage } from "@/components/katha/use-stage";
 import { api, ApiError, saveSession } from "@/lib/katha/api";
+import { asciiDigits } from "@/lib/katha/digits";
 
 export default function Onboarding() {
   const router = useRouter();
@@ -63,7 +64,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
     setError(null);
     try {
       const t = await api.verifyOtp(e164, code);
-      saveSession({ token: t.access_token, userId: t.user_id, name: t.name, role: t.role, onboarded: t.onboarded ?? true });
+      saveSession({ token: t.access_token, userId: t.user_id, name: t.name, role: t.role, onboarded: t.onboarded ?? true, phone: e164 });
       onDone();
     } catch (e) {
       setError((e as ApiError).message);
@@ -110,9 +111,9 @@ function SignIn({ onDone }: { onDone: () => void }) {
                   autoComplete="tel-national"
                   className="kh-input pl-[5.5rem] text-xl tracking-wider"
                   placeholder="98765 43210"
-                  maxLength={14}
+                  maxLength={16}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/[^\d ]/g, ""))}
+                  onChange={(e) => setPhone(asciiDigits(e.target.value).replace(/[^\d ]/g, ""))}
                   onKeyDown={(e) => e.key === "Enter" && digits.length === 10 && send()}
                 />
               </div>
@@ -135,7 +136,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
                 className="kh-input text-center text-2xl tracking-[0.5em]"
                 placeholder="••••••"
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                onChange={(e) => setCode(asciiDigits(e.target.value).replace(/\D/g, ""))}
                 onKeyDown={(e) => e.key === "Enter" && code.length === 6 && verify()}
               />
               <p className="text-sm text-[var(--muted)]">Pilot sign-in: the code is 123456 until SMS is switched on.</p>

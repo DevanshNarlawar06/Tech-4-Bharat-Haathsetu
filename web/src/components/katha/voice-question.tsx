@@ -17,6 +17,7 @@ import { Bi, ErrorNote, ListenButton, useBilingual, useCantRead } from "@/compon
 import { useLang, useTranslation } from "@/i18n/client";
 import { api } from "@/lib/katha/api";
 import { type Recorder } from "@/lib/katha/audio";
+import { asciiDigits } from "@/lib/katha/digits";
 import { useAsk } from "@/lib/katha/use-ask";
 
 /** Answers that are a story: a follow-up adds to them. Others: it replaces. */
@@ -88,7 +89,7 @@ export function VoiceQuestion({
       } else if (heard || (!value && (STORY.has(field) || !out.follow_up))) {
         // A short answer we did not understand stays out of the box: asking
         // again is better than saving a garbled village name.
-        const shown = numeric ? heard.replace(/[^\d.]/g, "") : heard || out.transcript;
+        const shown = numeric ? asciiDigits(heard).replace(/[^\d.]/g, "") : heard || out.transcript;
         onChange(shown);
         if (heard && out.value_en != null && out.value_en !== "") onHeard?.(shown, String(out.value_en));
       }
@@ -173,7 +174,7 @@ export function VoiceQuestion({
             inputMode={numeric ? "decimal" : undefined}
             value={value}
             onFocus={drop}
-            onChange={(e) => onChange(numeric ? e.target.value.replace(/[^\d.]/g, "") : e.target.value)}
+            onChange={(e) => onChange(numeric ? asciiDigits(e.target.value).replace(/[^\d.]/g, "") : e.target.value)}
           />
         )}
       </label>

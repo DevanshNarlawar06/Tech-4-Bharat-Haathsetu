@@ -66,6 +66,7 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 | Second Sarvam key that takes over when the first runs out | Sarthak (with Claude) | `api/sarvam-fallback-key` | done, merged |
 | "Decoding failed" after a spoken answer: record in one piece, plain message | Sarthak (with Claude) | `web/recording-decode` | done, merged |
 | `/` is the landing page, `/onboarding` signs up, `/studio` is the app; buyers no longer see a price breakdown | Sarthak (with Claude) | `web/landing-front-door` | done, merged |
+| Sign-up: phone step no longer skipped by an expired or someone else's unfinished sign-up | Devansh | `fix/signup-phone` | in review |
 | Supervisor agent (plan-to-win item 1) | _open_ | | |
 | Field pilot (plan-to-win item 4) | _open_ | | |
 
@@ -107,6 +108,12 @@ Newest first. One line each: date, who, what changed, and whether old clients br
 ## Handoff notes
 
 Newest first.
+
+### 2026-12-20 · Devansh · Phone step at sign-up, on `fix/signup-phone`
+
+- **Cause:** a phone with an unfinished sign-up opens on "What is your name?", past the phone step. If that sign-in had expired, the session was cleared but the screen stayed, so no answer could be saved. Both were so before the `/onboarding` move.
+- **Done (web only):** `useStage` now also listens for signing in and out (`subscribeSession` in `api.ts`), so an expired sign-in goes to the phone step. The first question shows her number and "Use a different number".
+- **Also:** number boxes take digits typed on an Indian-language keyboard (`web/src/lib/katha/digits.ts`). Still to do: the material cost box on the piece page, which `feat/price-step` moves.
 
 ### 2026-12-19 (late) · Devansh · AI price suggestion, on `feat/pricing-agents`
 

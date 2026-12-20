@@ -6,6 +6,7 @@ import { Check, ChevronDown, ExternalLink, Loader2, LogOut, Mic, Square } from "
 
 import { ErrorNote, One, Shell, Skeleton, T, useToast, vars } from "@/components/katha/ui";
 import { api, clearSession, type Profile } from "@/lib/katha/api";
+import { asciiDigits } from "@/lib/katha/digits";
 import { type Recorder, startRecording, useReleaseMic } from "@/lib/katha/audio";
 
 type Form = Pick<Profile, "name" | "village" | "district" | "craft" | "story_hi" | "story_en"> & {
@@ -99,7 +100,7 @@ export default function ProfilePage() {
           className={`kh-input ${flash.has(k) ? "kh-pop border-[var(--sage)] bg-[var(--sage-soft)]" : ""}`}
           inputMode={opts.numeric ? "numeric" : undefined}
           value={(form[k] as string | number) ?? ""}
-          onChange={(e) => setForm({ ...form, [k]: opts.numeric ? e.target.value.replace(/\D/g, "") : e.target.value })}
+          onChange={(e) => setForm({ ...form, [k]: opts.numeric ? asciiDigits(e.target.value).replace(/\D/g, "") : e.target.value })}
         />
       )}
     </label>

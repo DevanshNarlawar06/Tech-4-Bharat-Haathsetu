@@ -24,7 +24,16 @@ export type VoiceAnswer = {
   follow_up: string | null;
 };
 
-export type Session = { token: string; userId: string; name: string; role: string; onboarded?: boolean };
+export type Session = { token: string; userId: string; name: string; role: string; onboarded?: boolean; phone?: string };
+
+const sessionListeners = new Set<() => void>();
+/** Hear about signing in and out, including when the server says a sign-in has expired. */
+export function subscribeSession(fn: () => void) {
+  sessionListeners.add(fn);
+  return () => {
+    sessionListeners.delete(fn);
+  };
+}
 
 export function getSession(): Session | null {
   if (typeof window === "undefined") return null;
@@ -40,12 +49,14 @@ export function getSession(): Session | null {
 
 export function saveSession(s: Session) {
   localStorage.setItem(TOKEN_KEY, s.token);
-  localStorage.setItem(USER_KEY, JSON.stringify({ userId: s.userId, name: s.name, role: s.role, onboarded: s.onboarded }));
+  localStorage.setItem(USER_KEY, JSON.stringify({ userId: s.userId, name: s.name, role: s.role, onboarded: s.onboarded, phone: s.phone }));
+  sessionListeners.forEach((fn) => fn());
 }
 
 export function clearSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  sessionListeners.forEach((fn) => fn());
 }
 
 export class ApiError extends Error {
@@ -73,7 +84,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(0, "offline", "Could not reach HaatSetu. Check your connection.");
   }
-  if (res.status === 401 && session) clearSession();
+  // Only the sign-in this request used: she may have signed in again since.
+  if (res.status === 401 && session && getSession()?.token === session.token) clearSession();
   if (!res.ok) {
     let code = "error";
     let message = `Something went wrong (${res.status})`;
