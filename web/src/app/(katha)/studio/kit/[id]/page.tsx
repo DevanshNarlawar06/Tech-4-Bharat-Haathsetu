@@ -279,6 +279,49 @@ export default function KitPage() {
         )}
       </section>
 
+      {/* Reel: right under sharing, so she does not have to hunt for it */}
+      <section className="kh-rise mt-4" style={vars({ "--i": 2 })}>
+        <div className="overflow-hidden rounded-[28px] bg-[var(--ink)] p-4 text-[var(--paper)] shadow-[var(--shadow-lg)]">
+          {kit.reel_url && (
+            <video
+              src={kit.reel_url}
+              controls
+              playsInline
+              preload="metadata"
+              className="mx-auto mb-4 aspect-[9/16] w-[220px] rounded-[20px] bg-black"
+            />
+          )}
+          <div className="flex items-center gap-3">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[var(--clay-bright)] to-[var(--clay)] text-white">
+              <Clapperboard size={28} />
+            </span>
+            <span className="leading-tight">
+              <span className="block text-[1.3rem] font-semibold">
+                <T k={kit.reel_url ? "आपकी रील तैयार है · Your reel is ready" : "रील बनाइए · Make a reel"} />
+              </span>
+              <span className="mt-1 block text-sm opacity-75">
+                {kit.reel_url ? "Save it, or make another one." : "Short clips of your hands at work, with music."}
+              </span>
+            </span>
+          </div>
+          {kit.reel_url ? (
+            <div className="mt-4 space-y-2">
+              <a href={downloadUrl(kit.reel_url)} download className="kh-btn kh-btn-primary kh-btn-lg w-full">
+                <Download size={20} className="shrink-0" /> <T k="रील डाउनलोड करें · Download reel" />
+              </a>
+              <Link href={`/studio/kit/${kit.id}/reel`} className="kh-btn w-full border border-white/30">
+                <Clapperboard size={18} /> <T k="नई रील बनाइए · Make another" />
+              </Link>
+            </div>
+          ) : (
+            <Link href={`/studio/kit/${kit.id}/reel`} className="kh-btn kh-btn-primary kh-btn-lg mt-4 w-full">
+              <Clapperboard size={20} /> <T k="रील बनाओ · Make my reel" />
+              <ChevronRight size={20} />
+            </Link>
+          )}
+        </div>
+      </section>
+
       {/* Passport */}
       {kit.has_passport && p && (
         <section className="kh-rise mt-8" style={vars({ "--i": 3 })}>
@@ -331,30 +374,6 @@ export default function KitPage() {
           </span>
           <ChevronRight size={18} className="text-[var(--muted)]" />
         </button>
-        {kit.reel_url && (
-          <div className="p-4">
-            <video
-              src={kit.reel_url}
-              controls
-              playsInline
-              preload="metadata"
-              className="mx-auto aspect-[9/16] w-[220px] rounded-[20px] bg-black"
-            />
-            <a href={downloadUrl(kit.reel_url)} download className="kh-btn kh-btn-primary mt-3 w-full">
-              <Download size={18} /> <T k="रील डाउनलोड करें · Download reel" />
-            </a>
-          </div>
-        )}
-        <Link href={`/studio/kit/${kit.id}/reel`} className="flex items-center gap-3 p-4 transition hover:bg-[var(--sand)]">
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--sand)]">
-            <Clapperboard size={20} />
-          </span>
-          <span className="flex-1 leading-tight">
-            <span className="block font-semibold"><T k={kit.reel_url ? "आपकी रील · Your reel" : "रील बनाइए · Make a reel"} /></span>
-            <span className="text-sm text-[var(--muted)]">{kit.reel_url ? "Ready. Tap to see or make another" : "Optional · from short clips of your hands at work"}</span>
-          </span>
-          <ChevronRight size={18} className="text-[var(--muted)]" />
-        </Link>
         <button onClick={() => setSheet("revise")} className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-[var(--sand)]">
           <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--sand)]">
             <Wand2 size={20} />
