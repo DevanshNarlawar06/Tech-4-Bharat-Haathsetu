@@ -261,7 +261,7 @@ export default function ReelStudio() {
               ) : (
                 <div className="grid grid-cols-2 border-t border-[var(--line)]">
                   <label className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2 font-semibold text-[var(--clay)] hover:bg-[var(--sand)]">
-                    <Video size={18} /> <One hi="वीडियो" en="Video" />
+                    <Video size={18} /> <One hi="वीडियो बनाएँ" en="Record video" />
                     <input
                       type="file"
                       accept="video/*"
@@ -275,10 +275,10 @@ export default function ReelStudio() {
                     />
                   </label>
                   <label className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2 border-l border-[var(--line)] text-sm text-[var(--muted)] hover:bg-[var(--sand)]">
-                    <ImageIcon size={16} /> or a photo
+                    <ImageIcon size={16} /> <One hi="गैलरी से" en="From gallery" />
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="video/*,image/*"
                       className="sr-only"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
