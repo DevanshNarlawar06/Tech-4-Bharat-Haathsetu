@@ -75,6 +75,7 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 
 Newest first. One line each: date, who, what changed, and whether old clients break.
 
+- 2026-12-20 · Sarthak · Reels: new `POST /reels/{id}/retry` (remake a failed reel from stored clips, lighter) and `POST /reels/{id}/originals` (signed upload URLs for the clips as filmed); `ReelOut` gains `can_retry`.
 - 2026-12-19 · Sarthak · **Removed from buyer-facing responses:** `/catalog/products` items lose `price_floor`, `price_p10`, `price_p50`, `price_p90`, `material_cost` and `wage_share`; public maker products lose `wage_share`; the public passport loses `money`. The studio's own `/kits` responses are unchanged. A client that read those fields must stop.
 - 2026-12-19 · Sarthak · No shape change. New optional setting `SARVAM_API_KEY_FALLBACK`: used when Sarvam refuses the first key (401, 402, 403 or 429). `GET /health` `voice` now says how many Sarvam keys are set.
 - 2026-12-19 · Devansh · New: `GET /kits/{id}/price-advice` returns `{available, job, advice, findings, compared_with, checked_at, fresh}`; `POST` to the same path starts a market check (job kind `price_research`, steps `scouts`, `links`, `weigh`) or returns the one from this week, and gives 503 when Lyzr is not set up or the daily limit is reached. Neither changes her price. The same check starts by itself when a new kit is ready, or when `PATCH /kits/{id}` changes hours or material cost. Changed (additive): `PATCH /kits/{id}` takes an optional `price_reason` (`ai`, `better_work`, `sell_fast`, `usual`, `buyer_asked`), kept in the audit log with the AI's price. New settings `LYZR_API_KEY` and `LYZR_DAILY_RUNS`. Migration `d5e0_market_research` adds one table. Old clients are unaffected.
@@ -109,6 +110,11 @@ Newest first. One line each: date, who, what changed, and whether old clients br
 ## Handoff notes
 
 Newest first.
+
+### 2026-12-20 · Sarthak (Claude) · Render ran out of memory, on `api/render-memory`
+- Cause: the free studio cutout model stayed loaded after the first photo (about 210 to 360 MB), so the next render crossed 512 MB. It now runs in its own process, clips wait on disk, and one heavy job runs at a time (`app/core/heavy.py`).
+- The web shrinks videos to 720p/30 on the phone before upload; originals go straight to Supabase (50 MB per file limit). The clips the server receives are stored again (this reverses the 2026-12-16 "raw clips are no longer stored").
+- A failed render is retried once at 540x960 by itself, and a failed reel has a "Try again" button.
 
 ### 2026-12-19 (night) · Devansh · Price step, on `feat/price-step`
 

@@ -14,16 +14,22 @@ picture of her work to look clever.
 from __future__ import annotations
 
 import io
+import subprocess
+import sys
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 
 from app.core.errors import ProviderUnavailableError
+from app.core.heavy import HEAVY
 from app.core.logging import get_logger
 
 log = get_logger(__name__)
 
 MODEL = Path(__file__).parent / "models" / "u2netp.onnx"
 MAX_SIDE = 1600
+API_ROOT = Path(__file__).resolve().parents[3]
+BUSY_WAIT = 20  # seconds; a reel render takes minutes, so give up and just tidy
 
 
 def normalise(data: bytes, max_side: int = MAX_SIDE) -> bytes:
@@ -193,13 +199,44 @@ def cut_out(data: bytes) -> bytes | None:
     return compose_on_canvas(buffer.getvalue())
 
 
+def _cut_out_apart(data: bytes) -> bytes | None:
+    """`cut_out` in its own process.
+
+    The model and what it allocates are about 150 MB, and a long-lived server
+    never gets that back. A process that exits returns all of it.
+    """
+    if not HEAVY.acquire(timeout=BUSY_WAIT):
+        log.warning("cutout_skipped_server_busy")
+        return None
+    try:
+        with tempfile.TemporaryDirectory(prefix="cutout-") as tmp:
+            source, result = Path(tmp) / "in", Path(tmp) / "out"
+            source.write_bytes(data)
+            subprocess.run(
+                [sys.executable, "-m", "app.services.images.cutout", str(source), str(result)],
+                cwd=API_ROOT,
+                check=True,
+                capture_output=True,
+                timeout=120,
+            )
+            return result.read_bytes() if result.exists() else None
+    finally:
+        HEAVY.release()
+
+
 def studio(data: bytes, standalone: bool) -> tuple[bytes, str]:
     """(jpeg, "cutout" | "tidied"). `standalone`: one object, not flat cloth."""
     if standalone:
         try:
-            done = cut_out(data)
+            done = _cut_out_apart(data)
             if done is not None:
                 return done, "cutout"
         except Exception as exc:  # noqa: BLE001 - tidying is always available
             log.warning("cutout_failed", error=str(exc)[:200])
     return tidy(data), "tidied"
+
+
+if __name__ == "__main__":
+    finished = cut_out(Path(sys.argv[1]).read_bytes())
+    if finished is not None:
+        Path(sys.argv[2]).write_bytes(finished)

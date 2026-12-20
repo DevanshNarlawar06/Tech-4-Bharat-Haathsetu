@@ -8,6 +8,7 @@ import { Check, Clapperboard, Download, Film, Image as ImageIcon, Info, Loader2,
 import { ErrorNote, One, Shell, Skeleton, StepList, T, useToast, vars } from "@/components/katha/ui";
 import { useLang } from "@/i18n/client";
 import { api, downloadUrl, type Reel } from "@/lib/katha/api";
+import { shrinkVideo } from "@/lib/katha/shrink";
 
 /* The reel is optional and separate from the kit. A photo already makes a
    good listing; a reel is for artisans who want to show the making. She films
@@ -32,6 +33,8 @@ export default function ReelStudio() {
   const [reel, setReel] = useState<Reel | null>(null);
   const [clips, setClips] = useState<Record<string, File>>({});
   const [busy, setBusy] = useState(false);
+  // Which clip is being made small, counting from 1. 0: none.
+  const [shrinking, setShrinking] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -40,7 +43,7 @@ export default function ReelStudio() {
         // Drafts pile up each time a story is picked, so the newest row is not
         // the reel: a finished or running one comes before any draft.
         const made = rs.find((r) => r.status !== "planned");
-        const latest = made && made.status !== "failed" ? made : rs.find((r) => r.status === "planned");
+        const latest = made && (made.status !== "failed" || made.can_retry) ? made : rs.find((r) => r.status === "planned");
         if (latest) {
           setReel(latest);
           setTemplate(latest.template);
@@ -85,16 +88,38 @@ export default function ReelStudio() {
     if (!reel) return;
     setBusy(true);
     setError(null);
-    const fd = new FormData();
-    for (const s of shots) {
-      const f = clips[s.key];
-      if (!f) continue;
-      fd.append("clips", f, f.name);
-      fd.append("shot_keys", s.key);
-    }
-    fd.append("audio_mode", audio);
+    const chosen = shots.filter((s) => clips[s.key]);
+    const originals = chosen.map((s) => clips[s.key]);
     try {
+      const fd = new FormData();
+      for (const [i, s] of chosen.entries()) {
+        setShrinking(i + 1);
+        const small = await shrinkVideo(originals[i]);
+        fd.append("clips", small, small.name);
+        fd.append("shot_keys", s.key);
+      }
+      setShrinking(0);
+      fd.append("audio_mode", audio);
+      // Keeping the clips as filmed is extra: it never holds up or fails a reel.
+      const targets = await api.reelOriginals(reel.id, originals).catch(() => []);
       setReel(await api.renderReel(reel.id, fd));
+      targets.forEach((t, i) => {
+        if (t.url) fetch(t.url, { method: "PUT", body: originals[i], headers: { "content-type": originals[i].type } }).catch(() => {});
+      });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setShrinking(0);
+      setBusy(false);
+    }
+  }
+
+  async function retry() {
+    if (!reel) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setReel(await api.retryReel(reel.id));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -151,7 +176,21 @@ export default function ReelStudio() {
           Reel making is switched off on this server right now. You can still plan the shots.
         </div>
       )}
-      {reel?.status === "failed" && <ErrorNote message={reel.error || "The reel could not be made. Try other clips."} />}
+      {reel?.status === "failed" && (
+        <div className="mb-4">
+          <ErrorNote message={reel.error || "The reel could not be made. Try other clips."} />
+          {reel.can_retry && (
+            <>
+              <button className="kh-btn kh-btn-dark kh-btn-lg mt-3 w-full" disabled={busy} onClick={retry}>
+                {busy ? <Loader2 className="kh-spin" /> : <Clapperboard />} <T k="फिर से कोशिश करें · Try again" />
+              </button>
+              <p className="mt-2 text-center text-sm text-[var(--muted)]">
+                <T k="आपके वीडियो सेव हैं · Your videos are saved. This try is a little lighter in quality." />
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       <p className="mb-2 mt-1 font-semibold"><T k="कैसी रील? · Choose a story" /></p>
       <div className="mb-5 grid grid-cols-3 gap-2">
@@ -260,7 +299,11 @@ export default function ReelStudio() {
       </p>
       {error && <div className="mt-3"><ErrorNote message={error} /></div>}
       <button className="kh-btn kh-btn-primary kh-btn-lg mt-3 w-full" disabled={!ready || busy || !templates.available} onClick={render}>
-        {busy ? <Loader2 className="kh-spin" /> : <Clapperboard />} <T k="रील बनाओ · Make the reel" />
+        {busy ? <Loader2 className="kh-spin" /> : <Clapperboard />} {shrinking ? (
+          <One hi={`वीडियो तैयार हो रहा है ${shrinking}/${Object.keys(clips).length}`} en={`Preparing video ${shrinking}/${Object.keys(clips).length}`} />
+        ) : (
+          <T k="रील बनाओ · Make the reel" />
+        )}
       </button>
     </Shell>
   );

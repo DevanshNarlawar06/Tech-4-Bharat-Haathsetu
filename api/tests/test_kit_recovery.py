@@ -64,6 +64,8 @@ def test_an_object_gets_the_warm_ground():
 
 def test_an_unsure_mask_is_never_used(monkeypatch):
     np = pytest.importorskip("numpy")
+    # The fake mask must be seen, so cut out in this process.
+    monkeypatch.setattr(cutout, "_cut_out_apart", cutout.cut_out)
     for mask in (np.zeros((320, 320)), np.ones((320, 320)), np.full((320, 320), 0.5)):
         assert not cutout.mask_is_sure(mask)
         monkeypatch.setattr(cutout, "_mask", lambda img, m=mask: m)
