@@ -189,14 +189,25 @@ def plan_reel(
         )
     except AppError as exc:
         raise exc.as_http() from exc
-    reel = Reel(
-        kit_id=kit.id,
-        artisan_id=artisan.id,
-        created_by=user.id,
-        template=body.template,
-        audio_mode=body.audio_mode,
-        plan=plan.model_dump(),
-    )
+    # Looking at a story is not a new reel: the draft for it is planned again in
+    # place. Its id stays, so the clips kept on her phone still belong to it.
+    reel = session.exec(
+        select(Reel)
+        .where(
+            Reel.kit_id == kit.id,
+            Reel.artisan_id == artisan.id,
+            Reel.template == body.template,
+            Reel.status == ReelStatus.PLANNED,
+        )
+        .order_by(col(Reel.created_at).desc())
+    ).first()
+    if reel is None:
+        reel = Reel(
+            kit_id=kit.id, artisan_id=artisan.id, created_by=user.id, template=body.template
+        )
+    reel.audio_mode = body.audio_mode
+    reel.plan = plan.model_dump()
+    reel.created_at = utcnow()  # the story picked last is the one she comes back to
     session.add(reel)
     session.commit()
     session.refresh(reel)

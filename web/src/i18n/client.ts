@@ -61,6 +61,11 @@ type Table = Record<string, string>;
 const tables = new Map<string, Table>();
 const queued = new Map<string, Set<string>>();
 const inFlight = new Set<string>();
+/* Lines the server could not translate, and when to ask again. Without the
+   wait, every redraw asks again at once and one open phone uses up the day's
+   free translation allowance. */
+const RETRY_MS = 5 * 60 * 1000;
+const askAgainAt = new Map<string, number>();
 const txListeners = new Set<() => void>();
 let version = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -91,11 +96,34 @@ function notify() {
   txListeners.forEach((fn) => fn());
 }
 
+/* Lines that ship with the app, already translated: the reel instructions must
+   be there even when the translation service has used up its allowance. */
+const shipped = new Map<string, Promise<void>>();
+
+function loadShipped(lang: string): Promise<void> {
+  let p = shipped.get(lang);
+  if (!p) {
+    p = import(`./shipped/${lang}.json`)
+      .then((m: { default: Table }) => {
+        Object.assign(table(lang), m.default);
+        notify();
+      })
+      .catch(() => {
+        shipped.delete(lang); // Offline: try again with the next label.
+      });
+    shipped.set(lang, p);
+  }
+  return p;
+}
+
 async function flush() {
   timer = null;
-  for (const [lang, set] of queued) {
-    const texts = [...set].filter((t) => !inFlight.has(lang + "\u0000" + t));
-    queued.delete(lang);
+  const batch = [...queued];
+  queued.clear();
+  for (const [lang, set] of batch) {
+    await loadShipped(lang);
+    const known = table(lang);
+    const texts = [...set].filter((t) => known[t] === undefined && !inFlight.has(lang + "\u0000" + t));
     // The API takes up to 80 lines a call.
     for (let i = 0; i < texts.length; i += 60) {
       const chunk = texts.slice(i, i + 60);
@@ -109,15 +137,22 @@ async function flush() {
         if (!res.ok) continue;
         const out = (await res.json()) as { texts: string[] };
         const t = table(lang);
+        let fresh = false;
         chunk.forEach((src, j) => {
-          if (out.texts[j] && out.texts[j] !== src) t[src] = out.texts[j];
+          if (!out.texts[j] || out.texts[j] === src) return;
+          t[src] = out.texts[j];
+          fresh = true;
         });
+        if (!fresh) continue;
         save(lang);
         notify();
       } catch {
         /* Offline or the API is down: English stays on screen. */
       } finally {
-        chunk.forEach((t) => inFlight.delete(lang + "\u0000" + t));
+        chunk.forEach((t) => {
+          inFlight.delete(lang + "\u0000" + t);
+          if (table(lang)[t] === undefined) askAgainAt.set(lang + "\u0000" + t, Date.now() + RETRY_MS);
+        });
       }
     }
   }
@@ -126,6 +161,7 @@ async function flush() {
 function want(lang: string, text: string) {
   if (!text || lang === "en" || lang === "hi") return;
   if (table(lang)[text] !== undefined || inFlight.has(lang + "\u0000" + text)) return;
+  if ((askAgainAt.get(lang + "\u0000" + text) ?? 0) > Date.now()) return;
   let set = queued.get(lang);
   if (!set) queued.set(lang, (set = new Set()));
   set.add(text);

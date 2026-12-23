@@ -28,6 +28,20 @@ def _busy(exc: Exception) -> bool:
     return any(marker in text for marker in BUSY)
 
 
+def _call(client, model: str, kwargs: dict):
+    try:
+        return client.models.generate_content(model=model, **kwargs)
+    except Exception as exc:  # noqa: BLE001 - upstream raises many types
+        config = kwargs.get("config")
+        if "INVALID_ARGUMENT" not in str(exc) or getattr(config, "thinking_config", None) is None:
+            raise
+        # Newer models refuse `thinking_budget=0` with a 400. Without this the
+        # fallback model answers nothing just when the first one has run out.
+        log.info("gemini_without_thinking_config", model=model)
+        plain = config.model_copy(update={"thinking_config": None})
+        return client.models.generate_content(model=model, **{**kwargs, "config": plain})
+
+
 def models_to_try() -> list[str]:
     extra = [m.strip() for m in settings.GEMINI_FALLBACK_MODELS.split(",") if m.strip()]
     return list(dict.fromkeys([settings.GEMINI_MODEL, *extra]))
@@ -48,7 +62,7 @@ def generate(client, models: list[str] | None = None, deadline_s: float | None =
             if deadline_s is not None and time.monotonic() - start > deadline_s:
                 raise last or TimeoutError("Gemini deadline passed")
             try:
-                return client.models.generate_content(model=model, **kwargs)
+                return _call(client, model, kwargs)
             except Exception as exc:  # noqa: BLE001 - upstream raises many types
                 if any(marker in str(exc) for marker in GONE):
                     last = exc
