@@ -68,6 +68,7 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 | `/` is the landing page, `/onboarding` signs up, `/studio` is the app; buyers no longer see a price breakdown | Sarthak (with Claude) | `web/landing-front-door` | done, merged |
 | "Set your price" step when adding a piece, with the AI suggestion in it | Devansh | `feat/price-step` | done, merged |
 | Sign-up: phone step no longer skipped by an expired or someone else's unfinished sign-up | Devansh | `fix/signup-phone` | done, merged |
+| Reel filming: guided camera inside the app, spoken in every language, clips shrunk while filming | Sarthak (with Claude) | `feat/guided-reel` | in review |
 | Supervisor agent (plan-to-win item 1) | _open_ | | |
 | Field pilot (plan-to-win item 4) | _open_ | | |
 
@@ -75,6 +76,7 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 
 Newest first. One line each: date, who, what changed, and whether old clients break.
 
+- 2026-12-23 · Sarthak · `POST /reels` with a story that already has an unfilmed draft (`planned`) for that kit returns that same draft, planned again, instead of a new row. Old clients keep working.
 - 2026-12-20 · Sarthak · Reels: new `POST /reels/{id}/retry` (remake a failed reel from stored clips, lighter) and `POST /reels/{id}/originals` (signed upload URLs for the clips as filmed); `ReelOut` gains `can_retry`.
 - 2026-12-19 · Sarthak · **Removed from buyer-facing responses:** `/catalog/products` items lose `price_floor`, `price_p10`, `price_p50`, `price_p90`, `material_cost` and `wage_share`; public maker products lose `wage_share`; the public passport loses `money`. The studio's own `/kits` responses are unchanged. A client that read those fields must stop.
 - 2026-12-19 · Sarthak · No shape change. New optional setting `SARVAM_API_KEY_FALLBACK`: used when Sarvam refuses the first key (401, 402, 403 or 429). `GET /health` `voice` now says how many Sarvam keys are set.
@@ -110,6 +112,18 @@ Newest first. One line each: date, who, what changed, and whether old clients br
 ## Handoff notes
 
 Newest first.
+
+### 2026-12-22 · Sarthak (Claude) · Guided reel camera, on `feat/guided-reel`
+- **Start filming** opens the guided camera (`components/katha/film-guide.tsx`): it reads the shot aloud, shows a line to match, counts 3-2-1, stops by itself, then keep or film again. `lib/katha/camera.ts` records at 720p.
+- No camera, or she said no: the same steps go on with the phone's own camera. A microphone that gives nothing: it films without sound.
+- Clips stay on the phone (`lib/katha/clip-store.ts`, IndexedDB, 7 days) until the reel is sent, so a call or a reload does not lose them.
+- Devansh: the Android app should already allow this camera (`onPermissionRequest` grants it), but it has only been tested with a fake camera in Chrome. Please try it on a phone.
+- Every line on the reel screen is in all 23 languages, shipped in `web/src/i18n/shipped/`, so it does not depend on the translation allowance. After changing a line there, in `film-guide.tsx`, `reel-guide.ts` or in `templates.py`, run `python scripts/reel_translations.py` from `api/`.
+- Each shot has a small picture, how to hold the phone, and a Listen button.
+- A clip is shrunk as soon as it is added, only the seconds the reel uses, with a percentage. A clip that is still over 40 MB is named before anything is sent.
+- `gemini_call.generate`: when a model refuses `thinking_budget=0`, it is asked again without it. The fallback model answered every translation with a 400 before this.
+- `i18n/client.ts`: a line that could not be translated waits 5 minutes before the phone asks again. It used to ask on every redraw.
+- No migration. Not tested on a phone yet. The translations have not been read by native speakers.
 
 ### 2026-12-20 · Sarthak (Claude) · Render ran out of memory, on `api/render-memory`
 - Cause: the free studio cutout model stayed loaded after the first photo (about 210 to 360 MB), so the next render crossed 512 MB. It now runs in its own process, clips wait on disk, and one heavy job runs at a time (`app/core/heavy.py`).

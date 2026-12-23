@@ -556,7 +556,7 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
     <div role="alert" className="kh-rise flex gap-3 rounded-[20px] bg-[var(--danger-soft)] p-4 text-[var(--danger)]">
       <AlertCircle size={20} className="mt-0.5 shrink-0" />
       <div className="min-w-0">
-        <p className="font-medium">{message}</p>
+        <p className="font-medium"><T k={message} /></p>
         {onRetry && (
           <button className="mt-1.5 text-sm font-semibold underline underline-offset-2" onClick={onRetry}>
             <T k="फिर कोशिश करें · Try again" />
@@ -600,6 +600,13 @@ export function useSay(): (label: string) => string {
 
 export function T({ k }: { k: string }) {
   return <>{useSay()(k)}</>;
+}
+
+/** Picks the reader's own line, for text that is chosen inside a loop or an event. */
+export function useOne(): (hi: string, en: string) => string {
+  const lang = useLang();
+  const translate = useTranslator();
+  return (hi, en) => (lang === "hi" ? hi : (translate(en) ?? en));
 }
 
 /** Only the reader's own line, where there is no room for two. */
