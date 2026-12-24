@@ -70,7 +70,7 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 | Sign-up: phone step no longer skipped by an expired or someone else's unfinished sign-up | Devansh | `fix/signup-phone` | done, merged |
 | Reel filming: guided camera inside the app, spoken in every language, clips shrunk while filming | Sarthak (with Claude) | `feat/guided-reel` | in review |
 | Setu, the weaver-bird mascot: 3D model, 14 faces, 11 motions, React component (`mascot/`) | Sarthak (with Claude) | `design/setu-mascot` | in review |
-| Put Setu in the web app (start with `mascot/setu-mascot-kit/README.md`) | _open_ | | |
+| Setu in the web app, stage 1 (Guide): tap Setu on any studio screen, say the problem, get an answer or be taken to the right button | Devansh | `feat/setu-guide` | in review |
 | Supervisor agent (plan-to-win item 1) | _open_ | | |
 | Field pilot (plan-to-win item 4) | _open_ | | |
 
@@ -78,6 +78,7 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 
 Newest first. One line each: date, who, what changed, and whether old clients break.
 
+- 2026-12-24 · Devansh · New: `POST /assist` (form: `audio`, `screen`, `language`, `before`, `artisan_id` for helpers) returns `{transcript, topic, kit_id, follow_up}`: which help topic her spoken problem fits, and which of her pieces she means. Changes and stores nothing. 15 calls a minute. Additive, no migration.
 - 2026-12-23 · Sarthak · `POST /reels` with a story that already has an unfilmed draft (`planned`) for that kit returns that same draft, planned again, instead of a new row. Old clients keep working.
 - 2026-12-20 · Sarthak · Reels: new `POST /reels/{id}/retry` (remake a failed reel from stored clips, lighter) and `POST /reels/{id}/originals` (signed upload URLs for the clips as filmed); `ReelOut` gains `can_retry`.
 - 2026-12-19 · Sarthak · **Removed from buyer-facing responses:** `/catalog/products` items lose `price_floor`, `price_p10`, `price_p50`, `price_p90`, `material_cost` and `wage_share`; public maker products lose `wage_share`; the public passport loses `money`. The studio's own `/kits` responses are unchanged. A client that read those fields must stop.
@@ -114,6 +115,17 @@ Newest first. One line each: date, who, what changed, and whether old clients br
 ## Handoff notes
 
 Newest first.
+
+### 2026-12-24 · Devansh · Setu helps on every studio screen, on `feat/setu-guide`
+
+- **Done (stage 1, the Guide):** tap Setu, say the problem in any language or pick a likely one. Setu answers aloud, then takes her to the screen, opens the right sheet or makes the button pulse, and asks "Did this help?". Setu never changes anything itself.
+- **Where things are:** the words and places are in `web/src/lib/katha/help-topics.ts`; the ids must match `TOPICS` in `api/app/services/ai/assist.py` (a test checks). The model only picks a topic and a piece, it never writes the help.
+- **For other screens:** `data-help="name"` marks something Setu can point at. `/studio/kit/[id]?open=price|share|words` opens that sheet. A screen that records or reads by itself must stop when Setu opens: `useAsk` does it already, otherwise use `onHold` (`page-voice.ts`).
+- **Languages:** Setu's lines ship in all 21 other languages. After changing one, run `python scripts/reel_translations.py` from `api/`. Native speakers have not read them.
+- **To set:** `NEXT_PUBLIC_SUPPORT_WHATSAPP` on Vercel (digits with country code). Until then Setu does not offer "Talk to a person".
+- **Deploy the API first:** without `/assist` on Render, speaking to Setu fails and only the picture choices work.
+- **Not tested:** a real phone, the Android app and an iPhone. Check that the transparent videos do not show a black box.
+- **Next:** stage 2, Setu does things after her yes (redo a photo, set a price, draft a reply).
 
 ### 2026-12-24 · Sarthak (Claude) · Setu mascot kit, on `design/setu-mascot`
 - **Done:** Setu, an orange weaver bird, is in `mascot/setu-mascot-kit/`: 11 motion loops, 14 still faces, avatars, a rigged 3D file and `code/Setu.tsx`. Open `preview.html` in Chrome to see everything move.

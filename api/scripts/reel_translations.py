@@ -1,7 +1,7 @@
-"""Write web/src/i18n/shipped/<language>.json: the reel screen's lines, already
-translated, so filming never waits on (or loses) the live translation service.
+"""Write web/src/i18n/shipped/<language>.json: the reel screen's and Setu's lines, already
+translated, so filming and help never wait on (or lose) the live translation service.
 
-Run from api/ after changing a line on the reel screen, in reel-guide.ts or in
+Run from api/ after changing a line on the reel screen, in reel-guide.ts, in SETU or in
 services/reels/templates.py:
 
     python scripts/reel_translations.py            # only what is missing
@@ -27,6 +27,8 @@ WEB = ROOT / "web" / "src"
 OUT = WEB / "i18n" / "shipped"
 SCREEN = WEB / "app" / "(katha)" / "studio" / "kit" / "[id]" / "reel" / "page.tsx"
 GUIDE = WEB / "components" / "katha" / "film-guide.tsx"
+# Setu has to be able to help even when translation is down.
+SETU = [WEB / "components" / "katha" / "setu-guide.tsx", WEB / "lib" / "katha" / "help-topics.ts"]
 # Shared pieces that this screen shows.
 SHARED = [
     "Listen",
@@ -45,7 +47,7 @@ def lines() -> list[str]:
     out = list(SHARED)
     for spec in TEMPLATES.values():
         out += [spec["title_en"], *(s.prompt_en for s in spec["shots"])]
-    for path in (SCREEN, GUIDE, WEB / "lib" / "katha" / "reel-guide.ts"):
+    for path in (SCREEN, GUIDE, WEB / "lib" / "katha" / "reel-guide.ts", *SETU):
         code = path.read_text(encoding="utf-8")
         out += re.findall(r'\ben(?:=|: )"([^"]+)"', code)
         out += re.findall(rf'"[^"]*{DEVANAGARI}[^"]* · ([^"]+)"', code)

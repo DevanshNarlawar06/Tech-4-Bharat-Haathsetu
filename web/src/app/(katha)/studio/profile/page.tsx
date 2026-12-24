@@ -8,6 +8,7 @@ import { ErrorNote, One, Shell, Skeleton, T, useToast, vars } from "@/components
 import { api, clearSession, type Profile } from "@/lib/katha/api";
 import { asciiDigits } from "@/lib/katha/digits";
 import { type Recorder, startRecording, useReleaseMic } from "@/lib/katha/audio";
+import { onHold } from "@/lib/katha/page-voice";
 
 type Form = Pick<Profile, "name" | "village" | "district" | "craft" | "story_hi" | "story_en"> & {
   years_experience?: number | string;
@@ -24,6 +25,15 @@ export default function ProfilePage() {
   const [listening, setListening] = useState(false);
   const [flash, setFlash] = useState<Set<string>>(new Set());
   useReleaseMic(rec);
+  // Setu wants the microphone: drop what was being said here.
+  useEffect(
+    () =>
+      onHold(() => {
+        rec?.cancel();
+        setRec(null);
+      }),
+    [rec],
+  );
 
   useEffect(() => {
     api

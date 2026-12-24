@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.routes import (
+    assist,
     auth,
     catalog,
     health,
@@ -40,6 +41,7 @@ api_router.include_router(ministry.router)
 api_router.include_router(kits.router)
 api_router.include_router(price_advice.router)
 api_router.include_router(voice.router)
+api_router.include_router(assist.router)
 api_router.include_router(reels.router)
 api_router.include_router(studio.router)
 api_router.include_router(public.router)

@@ -55,7 +55,9 @@ export default function StudioHome() {
           <Bi hi="नमस्ते" en="Welcome back" />
           {firstName && <span className="block truncate font-semibold">{firstName}</span>}
         </p>
-        <LanguagePicker onChange={(code) => api.updateProfile({ preferred_language: code }).catch(() => {})} />
+        <span data-help="language" className="rounded-full">
+          <LanguagePicker onChange={(code) => api.updateProfile({ preferred_language: code }).catch(() => {})} />
+        </span>
       </header>
 
       {/* 1. Speak */}
@@ -65,6 +67,7 @@ export default function StudioHome() {
         </h1>
         <Link
           href="/studio/new"
+          data-help="speak"
           aria-label="Speak about a new piece · नई चीज़ के बारे में बोलिए"
           className="kh-pop group relative mt-8 grid h-40 w-40 place-items-center rounded-full"
           style={vars({ "--i": 2 })}
@@ -87,7 +90,7 @@ export default function StudioHome() {
       )}
 
       {/* This week, in one line */}
-      <section className="kh-rise kh-card mt-8 px-2 pb-4 pt-3" style={vars({ "--i": 4 })}>
+      <section data-help="week" className="kh-rise kh-card mt-8 px-2 pb-4 pt-3" style={vars({ "--i": 4 })}>
         <p className="mb-3 text-center text-sm text-[var(--muted)]"><T k="इस हफ़्ते · This week" /></p>
         <div className="grid grid-cols-3 divide-x divide-[var(--line)] text-center">
         {[

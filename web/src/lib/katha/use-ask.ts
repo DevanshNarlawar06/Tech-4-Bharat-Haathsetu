@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type Recorder, startRecording } from "@/lib/katha/audio";
+import { onHold, pageHeld } from "@/lib/katha/page-voice";
 import { useReadAloud } from "@/lib/katha/speech";
 
 const QUIET_MS = 15_000;
@@ -29,6 +30,7 @@ export function useAsk({
   lang,
   ready = true,
   answered,
+  helper = false,
   onAnswer,
   onMicError,
   onCantRead,
@@ -39,6 +41,8 @@ export function useAsk({
   ready?: boolean;
   /** Already answered, or busy: read the question, but leave the mic closed. */
   answered: boolean;
+  /** This is Setu asking, over the screen: the screen's own questions wait. */
+  helper?: boolean;
   onAnswer: (r: Recorder) => void;
   onMicError: () => void;
   onCantRead: () => void;
@@ -67,6 +71,7 @@ export function useAsk({
   }, [hush]);
 
   const openMic = useCallback(async () => {
+    if (!helper && pageHeld()) return;
     drop();
     const mine = turn.current;
     try {
@@ -80,7 +85,7 @@ export function useAsk({
       refused = true;
       if (mine === turn.current) latest.current.onMicError();
     }
-  }, [drop]);
+  }, [drop, helper]);
 
   /** The answer is finished: hand it over. Silence is not an answer. */
   const finish = useCallback(() => {
@@ -95,7 +100,7 @@ export function useAsk({
   /** Read a line, then open the mic. `reply`: open it even if the box has an answer. */
   const ask = useCallback(
     async (line: string, reply = false) => {
-      if (!alive.current) return;
+      if (!alive.current || (!helper && pageHeld())) return;
       drop();
       const mine = turn.current;
       setSaying(line);
@@ -107,8 +112,10 @@ export function useAsk({
       if (refused || document.hidden || (latest.current.answered && !reply)) return;
       openMic();
     },
-    [drop, read, lang, openMic],
+    [drop, read, lang, openMic, helper],
   );
+
+  useEffect(() => (helper ? undefined : onHold(drop)), [helper, drop]);
 
   useEffect(() => {
     alive.current = true;

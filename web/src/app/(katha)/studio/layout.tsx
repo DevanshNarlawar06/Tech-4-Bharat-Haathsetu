@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { SetuGuide } from "@/components/katha/setu-guide";
 import { ToastHost } from "@/components/katha/ui";
 import { useStage } from "@/components/katha/use-stage";
 
@@ -21,5 +22,9 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
   }, [stage, router]);
 
   if (stage !== "app") return <div className="kh-desk min-h-dvh" />;
-  return <ToastHost>{children}</ToastHost>;
+  return (
+    <ToastHost>
+      <SetuGuide>{children}</SetuGuide>
+    </ToastHost>
+  );
 }
