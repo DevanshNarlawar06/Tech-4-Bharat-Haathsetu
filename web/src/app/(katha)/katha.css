@@ -482,6 +482,18 @@ a.kh-chip:hover {
 .kh-rings::after {
   animation-delay: 1s;
 }
+/* Setu is pointing at this. */
+.kh-point {
+  animation: kh-point 1.4s ease-in-out infinite;
+  outline: 3px solid var(--clay-bright);
+  outline-offset: 5px;
+}
+@keyframes kh-point {
+  50% {
+    outline-offset: 12px;
+    outline-color: transparent;
+  }
+}
 @keyframes kh-ring {
   from {
     transform: scale(1);

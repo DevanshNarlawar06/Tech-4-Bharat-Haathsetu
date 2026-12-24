@@ -7,12 +7,14 @@ import { ArrowRight, Camera, Check, Mic, Pause, Play, Plus, RotateCcw, ShieldChe
 import { Bi, ErrorNote, ListenButton, One, Shell, StepList, T, useBilingual, useCantRead, vars } from "@/components/katha/ui";
 import { Price } from "@/components/katha/price";
 import { usePriceAdvice } from "@/components/katha/price-advice";
+import { SetuButton } from "@/components/katha/setu-guide";
 import { VoiceQuestion } from "@/components/katha/voice-question";
 import { api, newClientId, type Job, type Kit } from "@/lib/katha/api";
 import { asciiDigits } from "@/lib/katha/digits";
 import { shrinkPhoto } from "@/lib/katha/photo";
 import { useLang, useTranslation } from "@/i18n/client";
 import { type Recorder, toWav } from "@/lib/katha/audio";
+import { setUnsaved } from "@/lib/katha/page-voice";
 import { useAsk } from "@/lib/katha/use-ask";
 
 type Stage = "speak" | "photos" | "details" | "making" | "price";
@@ -144,7 +146,11 @@ export default function NewPiece() {
     if ((!audio && !Object.keys(answers).length) || stage === "making" || stage === "price") return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    setUnsaved(true); // Setu warns her too
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      setUnsaved(false);
+    };
   }, [audio, answers, stage]);
 
   const back = () => setStage(stage === "details" ? "photos" : "speak");
@@ -159,6 +165,7 @@ export default function NewPiece() {
       title={asking ? undefined : <One hi={HEAD[stage][0].split(" · ")[0]} en={HEAD[stage][0].split(" · ")[1]} />}
       subtitle={asking ? undefined : HEAD[stage][1]}
       listen={stage === "speak" ? undefined : SAY[stage]}
+      right={<SetuButton />}
     >
       {stage !== "making" && !asking && (
         <div className="mb-6 mt-2 flex gap-1.5" aria-label={`Step ${stepIndex + 1} of 4`}>

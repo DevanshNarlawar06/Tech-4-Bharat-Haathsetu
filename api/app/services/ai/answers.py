@@ -221,6 +221,11 @@ def _plain_number(text: str) -> float | None:
     return None
 
 
+def extract(system: str, transcript: str) -> dict:
+    """One small JSON answer about what she said: Groq, then Gemini."""
+    return _extract(system, transcript)
+
+
 def _extract(system: str, transcript: str) -> dict:
     if groq.available():
         try:

@@ -36,6 +36,17 @@ class VoiceAnswer(BaseModel):
     follow_up: str | None = None
 
 
+async def read_clip(audio: UploadFile) -> tuple[bytes, str]:
+    """A short spoken answer and its type, refused when empty or too long."""
+    data = await audio.read()
+    if not data:
+        raise AppError("Empty recording").as_http()
+    if len(data) > MAX_ANSWER_BYTES:
+        raise AppError("That answer is too long. Keep it under a minute.").as_http()
+    mime = (audio.content_type or "audio/wav").split(";")[0]
+    return data, "audio/wav" if mime == "application/octet-stream" else mime
+
+
 @router.post("/answer", response_model=VoiceAnswer)
 async def voice_answer(
     request: Request,
@@ -50,14 +61,7 @@ async def voice_answer(
     if field not in answers.FIELDS:
         raise AppError(f"Unknown field {field!r}").as_http()
     _limit(request, f"voice:{user.id}", per_minute=30)
-    data = await audio.read()
-    if not data:
-        raise AppError("Empty recording").as_http()
-    if len(data) > MAX_ANSWER_BYTES:
-        raise AppError("That answer is too long. Keep it under a minute.").as_http()
-    mime = (audio.content_type or "audio/wav").split(";")[0]
-    if mime == "application/octet-stream":
-        mime = "audio/wav"
+    data, mime = await read_clip(audio)
     try:
         transcript = await run_in_threadpool(answers.hear, data, mime, language)
         heard = await run_in_threadpool(

@@ -24,6 +24,9 @@ export type VoiceAnswer = {
   follow_up: string | null;
 };
 
+/** What Setu made of her problem. `topic` is an id from lib/katha/help-topics.ts. */
+export type Assist = { transcript: string; topic: string | null; kit_id: string | null; follow_up: string | null };
+
 export type Session = { token: string; userId: string; name: string; role: string; onboarded?: boolean; phone?: string };
 
 const sessionListeners = new Set<() => void>();
@@ -361,6 +364,15 @@ export const api = {
     if (opts.language) fd.append("language", opts.language);
     if (opts.followUpAsked) fd.append("follow_up_asked", "true");
     return request<VoiceAnswer>("/voice/answer", { method: "POST", body: fd, signal: AbortSignal.timeout(60_000) });
+  },
+  /** Tell Setu the problem. `before`: what she said first, when this answers Setu's follow-up. */
+  assist: (audio: Blob, opts: { screen: string; language: string; before?: string }) => {
+    const fd = new FormData();
+    fd.append("audio", audio, "help.wav");
+    fd.append("screen", opts.screen);
+    fd.append("language", opts.language);
+    if (opts.before) fd.append("before", opts.before.slice(0, 1000));
+    return request<Assist>("/assist", { method: "POST", body: fd, signal: AbortSignal.timeout(60_000) });
   },
   /** A line read aloud, for a language the device has no voice for. */
   speak: (text: string, language: string) =>

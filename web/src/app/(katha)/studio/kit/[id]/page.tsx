@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Camera,
@@ -104,6 +104,17 @@ export default function KitPage() {
   }, [job, kit?.status, load]);
 
   const closeSheet = useCallback(() => setSheet(null), []);
+
+  // Setu sends her here with ?open=price (or share, words) to open that sheet.
+  const wanted = useSearchParams().get("open");
+  useEffect(() => {
+    if (kit?.status !== "ready" || (wanted !== "price" && wanted !== "share" && wanted !== "words")) return;
+    const t = setTimeout(() => {
+      setSheet(wanted);
+      window.history.replaceState(null, "", window.location.pathname);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [wanted, kit?.status]);
 
   if (error)
     return (
@@ -209,7 +220,9 @@ export default function KitPage() {
           </div>
         )
       )}
-      <StudioPhoto kit={kit} onChange={setKit} onToast={toast} />
+      <div data-help="photo" className="rounded-[24px]">
+        <StudioPhoto kit={kit} onChange={setKit} onToast={toast} />
+      </div>
       {kit.image_urls.length > 1 && (
         <div className="mt-3 flex justify-center gap-2">
           {kit.image_urls.slice(0, 3).map((u) => (
@@ -324,7 +337,7 @@ export default function KitPage() {
 
       {/* Passport */}
       {kit.has_passport && p && (
-        <section className="kh-rise mt-8" style={vars({ "--i": 3 })}>
+        <section data-help="passport" className="kh-rise mt-8 rounded-[24px]" style={vars({ "--i": 3 })}>
           <h2 className="mb-1 text-[1.35rem]"><One hi="असली होने का सबूत" en="Proof that it is real" /></h2>
           <p className="mb-4 text-[0.95rem] text-[var(--muted)]">
             Your Craft Passport. Print the QR on the tag: a buyer scans it and sees your name, your village and where the money goes.
