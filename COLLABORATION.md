@@ -69,6 +69,8 @@ Status: `claimed` → `in progress` → `in review` (PR open) → `done`.
 | "Set your price" step when adding a piece, with the AI suggestion in it | Devansh | `feat/price-step` | done, merged |
 | Sign-up: phone step no longer skipped by an expired or someone else's unfinished sign-up | Devansh | `fix/signup-phone` | done, merged |
 | Reel filming: guided camera inside the app, spoken in every language, clips shrunk while filming | Sarthak (with Claude) | `feat/guided-reel` | in review |
+| Setu, the weaver-bird mascot: 3D model, 14 faces, 11 motions, React component (`mascot/`) | Sarthak (with Claude) | `design/setu-mascot` | in review |
+| Put Setu in the web app (start with `mascot/setu-mascot-kit/README.md`) | _open_ | | |
 | Supervisor agent (plan-to-win item 1) | _open_ | | |
 | Field pilot (plan-to-win item 4) | _open_ | | |
 
@@ -112,6 +114,12 @@ Newest first. One line each: date, who, what changed, and whether old clients br
 ## Handoff notes
 
 Newest first.
+
+### 2026-12-24 · Sarthak (Claude) · Setu mascot kit, on `design/setu-mascot`
+- **Done:** Setu, an orange weaver bird, is in `mascot/setu-mascot-kit/`: 11 motion loops, 14 still faces, avatars, a rigged 3D file and `code/Setu.tsx`. Open `preview.html` in Chrome to see everything move.
+- **Not done:** nothing in `web/` or `mobile_app/` uses Setu yet. The README lists the folders to copy and which motion fits which moment.
+- **Check first:** the transparent WebM loops were tested in desktop Chrome only. Try them on a real Android phone and inside the Android app. If Setu shows on a black box there, use the WebP loops.
+- To change a face or motion, edit `mascot/source/src/poses.js` and run the commands in the README. Blender is not needed.
 
 ### 2026-12-22 · Sarthak (Claude) · Guided reel camera, on `feat/guided-reel`
 - **Start filming** opens the guided camera (`components/katha/film-guide.tsx`): it reads the shot aloud, shows a line to match, counts 3-2-1, stops by itself, then keep or film again. `lib/katha/camera.ts` records at 720p.

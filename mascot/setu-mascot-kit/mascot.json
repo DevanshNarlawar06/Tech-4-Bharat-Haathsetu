@@ -1,0 +1,148 @@
+{
+  "name": "Setu",
+  "model": "3d/setu.glb",
+  "fps": {
+    "glb": 30,
+    "loops": 25
+  },
+  "motions": {
+    "idle": {
+      "seconds": 4,
+      "loop": true,
+      "webp": "motion/webp/setu-idle.webp",
+      "webm": "motion/webm/setu-idle.webm"
+    },
+    "wave": {
+      "seconds": 2.4,
+      "loop": false,
+      "webp": "motion/webp/setu-wave.webp",
+      "webm": "motion/webm/setu-wave.webm"
+    },
+    "listening": {
+      "seconds": 3,
+      "loop": true,
+      "webp": "motion/webp/setu-listening.webp",
+      "webm": "motion/webm/setu-listening.webm"
+    },
+    "thinking": {
+      "seconds": 3.2,
+      "loop": true,
+      "webp": "motion/webp/setu-thinking.webp",
+      "webm": "motion/webm/setu-thinking.webm"
+    },
+    "talking": {
+      "seconds": 2.4,
+      "loop": true,
+      "webp": "motion/webp/setu-talking.webp",
+      "webm": "motion/webm/setu-talking.webm"
+    },
+    "celebrate": {
+      "seconds": 1.6,
+      "loop": true,
+      "webp": "motion/webp/setu-celebrate.webp",
+      "webm": "motion/webm/setu-celebrate.webm"
+    },
+    "proud": {
+      "seconds": 2.4,
+      "loop": true,
+      "webp": "motion/webp/setu-proud.webp",
+      "webm": "motion/webm/setu-proud.webm"
+    },
+    "sorry": {
+      "seconds": 3,
+      "loop": true,
+      "webp": "motion/webp/setu-sorry.webp",
+      "webm": "motion/webm/setu-sorry.webm"
+    },
+    "sleeping": {
+      "seconds": 4,
+      "loop": true,
+      "webp": "motion/webp/setu-sleeping.webp",
+      "webm": "motion/webm/setu-sleeping.webm"
+    },
+    "point": {
+      "seconds": 2.4,
+      "loop": true,
+      "webp": "motion/webp/setu-point.webp",
+      "webm": "motion/webm/setu-point.webm"
+    },
+    "hop": {
+      "seconds": 0.8,
+      "loop": true,
+      "webp": "motion/webp/setu-hop.webp",
+      "webm": "motion/webm/setu-hop.webm"
+    }
+  },
+  "faces": {
+    "neutral": {
+      "clip": "face_neutral",
+      "png": "expressions/png/setu-neutral.png",
+      "webp": "expressions/webp/setu-neutral.webp"
+    },
+    "happy": {
+      "clip": "face_happy",
+      "png": "expressions/png/setu-happy.png",
+      "webp": "expressions/webp/setu-happy.webp"
+    },
+    "excited": {
+      "clip": "face_excited",
+      "png": "expressions/png/setu-excited.png",
+      "webp": "expressions/webp/setu-excited.webp"
+    },
+    "love": {
+      "clip": "face_love",
+      "png": "expressions/png/setu-love.png",
+      "webp": "expressions/webp/setu-love.webp"
+    },
+    "wink": {
+      "clip": "face_wink",
+      "png": "expressions/png/setu-wink.png",
+      "webp": "expressions/webp/setu-wink.webp"
+    },
+    "proud": {
+      "clip": "face_proud",
+      "png": "expressions/png/setu-proud.png",
+      "webp": "expressions/webp/setu-proud.webp"
+    },
+    "talking": {
+      "clip": "face_talking",
+      "png": "expressions/png/setu-talking.png",
+      "webp": "expressions/webp/setu-talking.webp"
+    },
+    "listening": {
+      "clip": "face_listening",
+      "png": "expressions/png/setu-listening.png",
+      "webp": "expressions/webp/setu-listening.webp"
+    },
+    "thinking": {
+      "clip": "face_thinking",
+      "png": "expressions/png/setu-thinking.png",
+      "webp": "expressions/webp/setu-thinking.webp"
+    },
+    "confused": {
+      "clip": "face_confused",
+      "png": "expressions/png/setu-confused.png",
+      "webp": "expressions/webp/setu-confused.webp"
+    },
+    "surprised": {
+      "clip": "face_surprised",
+      "png": "expressions/png/setu-surprised.png",
+      "webp": "expressions/webp/setu-surprised.webp"
+    },
+    "determined": {
+      "clip": "face_determined",
+      "png": "expressions/png/setu-determined.png",
+      "webp": "expressions/webp/setu-determined.webp"
+    },
+    "sorry": {
+      "clip": "face_sorry",
+      "png": "expressions/png/setu-sorry.png",
+      "webp": "expressions/webp/setu-sorry.webp"
+    },
+    "sleepy": {
+      "clip": "face_sleepy",
+      "png": "expressions/png/setu-sleepy.png",
+      "webp": "expressions/webp/setu-sleepy.webp"
+    }
+  }
+}
